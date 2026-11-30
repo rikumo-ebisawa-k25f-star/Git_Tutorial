@@ -47,7 +47,7 @@ void Mario::MoveX()
     float limitSpeed = maxSpeed;
 
     // ƒ_ƒbƒVƒ…
-    if (CheckHitKey(KEY_INPUT_Z))
+    if (CheckHitKey(KEY_INPUT_LSHIFT))
     {
         limitSpeed = dashSpeed;
     }
