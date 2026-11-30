@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <string>
+#include <vector> // ① これを追加
 
 class StageData
 {
@@ -22,6 +23,8 @@ public:
     bool LoadBgCSV(const std::string& fileName);
     bool LoadBlockCSV(const std::string& fileName);
     void BreakBlock(int chipX, int chipY);
+    void StartBounce(int chipX, int chipY); // ② これを追加
+
     // 画像素材の読み込み・解放
     bool LoadMapImages();
     void UnloadMapImages();
@@ -34,7 +37,6 @@ public:
     const MapGrid& GetBgData() const { return m_bgData; }
     const MapGrid& GetBlockData() const { return m_blockData; }
     int GetBlockChip(int x, int y) const;
-
 
 private:
     // 共通のCSV読み込み内部関数
@@ -49,4 +51,12 @@ private:
 
     int m_animTimer = 0;
     int m_animFrame = 0;
+
+    struct BounceBlock {
+        int chipX;       // 揺れているマスのX
+        int chipY;       // 揺れているマスのY
+        float offsetY;   // 上にズレる量（0 → -8px → 0 と戻る）
+        float timer;     // アニメーション経過時間
+    };
+    std::vector<BounceBlock> m_bounceBlocks; // ③ これを追加
 };

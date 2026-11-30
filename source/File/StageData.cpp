@@ -1,4 +1,3 @@
-
 #include "StageData.h"
 #include <fstream>
 #include <sstream>
@@ -128,13 +127,36 @@ void StageData::UnloadMapImages()
         }
     }
 }
-
+void StageData::StartBounce(int chipX, int chipY)
+{
+    // すでに同じ場所が揺れていたら二重に追加しない
+    for (const auto& b : m_bounceBlocks) {
+        if (b.chipX == chipX && b.chipY == chipY) return;
+    }
+    m_bounceBlocks.push_back({ chipX, chipY, 0.0f, 0.0f });
+}
 void StageData::UpdateMap()
 {
     ++m_animTimer;
     if (m_animTimer % 12 == 0)
     {
         m_animFrame = (m_animFrame + 1) % static_cast<int>(m_hatenaHandles.size());
+    }
+
+    // ブロックの揺れアニメーション更新（約12フレーム＝0.2秒で元に戻る）
+    for (auto it = m_bounceBlocks.begin(); it != m_bounceBlocks.end(); )
+    {
+        it->timer += 1.0f;
+        float duration = 12.0f;
+
+        if (it->timer >= duration) {
+            it = m_bounceBlocks.erase(it);
+        }
+        else {
+            float progress = it->timer / duration;
+            it->offsetY = -std::sin(progress * 3.14159f) * 8.0f;
+            ++it;
+        }
     }
 }
 
