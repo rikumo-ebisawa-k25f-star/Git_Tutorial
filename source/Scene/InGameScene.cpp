@@ -466,6 +466,30 @@ static void CheckCollision()
             s_pMario->SetGround(false);
         }
     }
+    //-----------------------------------
+  // “G‚Æ‚Ì“–‚½‚è”»’è
+  //-----------------------------------
+
+    float playerVy = s_pMario->GetVY();
+
+    int collision = s_kuribo.CheckPlayerCollision(
+        s_pMario->GetX() - 16.0f,
+        s_pMario->GetY() - 32.0f,
+        32,
+        32,
+        playerVy
+    );
+
+    // “¥‚Ý‚Â‚¯¬Œ÷
+    if (collision == 1)
+    {
+        s_pMario->SetVY(playerVy);
+    }
+   ///*  ‰¡‚©‚ç“G‚É“–‚½‚Á‚½
+   // else if (collision == 2)
+   // {
+   //     s_pMario->Die();
+   // }*/
 }
 
 //

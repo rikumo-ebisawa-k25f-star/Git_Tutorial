@@ -140,59 +140,60 @@ void Kuribo::Update(float cameraX)
     const float MAX_FALL_SPEED = 10.0f;
     const float ENEMY_WIDTH = 32.0f;
 
+
     // スペースキーを押した瞬間に、画面内の敵を踏みつける（テスト用）
-    static bool previousSpace = false;
-    bool spaceNow = (CheckHitKey(KEY_INPUT_SPACE) != 0);
+    //static bool previousSpace = false;
+    //bool spaceNow = (CheckHitKey(KEY_INPUT_SPACE) != 0);
 
-    if (spaceNow && !previousSpace)
-    {
-        bool testDone = false;
+    //if (spaceNow && !previousSpace)
+    //{
+    //    bool testDone = false;
 
-        // まずノコノコを優先してテストする
-        for (EnemyData& data : enemyDataList)
-        {
-            if (data.isDead || !data.isActive || data.type != 55) continue;
+    //    // まずノコノコを優先してテストする
+    //    for (EnemyData& data : enemyDataList)
+    //    {
+    //        if (data.isDead || !data.isActive || data.type != 55) continue;
 
-            if (data.shellState == 0)
-            {
-                // 歩いているノコノコを踏んで甲羅にする
-                data.shellState = 1;
-                data.shellStartTime = GetNowCount();
-                data.y += data.normalHeight - 24;
-                data.height = 24;
-            }
-            else if (data.shellState == 1)
-            {
-                // 停止中の甲羅をテスト用に右へ蹴る
-                data.shellState = 2;
-                data.dir = 1;
-            }
-            else
-            {
-                // 転がる甲羅を踏んだ扱いにして停止させる
-                data.shellState = 1;
-                data.shellStartTime = GetNowCount();
-            }
+    //        if (data.shellState == 0)
+    //        {
+    //            // 歩いているノコノコを踏んで甲羅にする
+    //            data.shellState = 1;
+    //            data.shellStartTime = GetNowCount();
+    //            data.y += data.normalHeight - 24;
+    //            data.height = 24;
+    //        }
+    //        else if (data.shellState == 1)
+    //        {
+    //            // 停止中の甲羅をテスト用に右へ蹴る
+    //            data.shellState = 2;
+    //            data.dir = 1;
+    //        }
+    //        else
+    //        {
+    //            // 転がる甲羅を踏んだ扱いにして停止させる
+    //            data.shellState = 1;
+    //            data.shellStartTime = GetNowCount();
+    //        }
 
-            testDone = true;
-            break;
-        }
+    //        testDone = true;
+    //        break;
+    //    }
 
-        // ノコノコがいなければクリボーを踏む
-        if (!testDone)
-        {
-            for (EnemyData& data : enemyDataList)
-            {
-                if (!data.isDead && data.isActive && !data.isSquashed && data.type == 88)
-                {
-                    data.isSquashed = true;
-                    data.squashStartTime = GetNowCount();
-                    break;
-                }
-            }
-        }
-    }
-    previousSpace = spaceNow;
+    //    // ノコノコがいなければクリボーを踏む
+    //    if (!testDone)
+    //    {
+    //        for (EnemyData& data : enemyDataList)
+    //        {
+    //            if (!data.isDead && data.isActive && !data.isSquashed && data.type == 88)
+    //            {
+    //                data.isSquashed = true;
+    //                data.squashStartTime = GetNowCount();
+    //                break;
+    //            }
+    //        }
+    //    }
+    //}
+    //previousSpace = spaceNow;
 
     // 敵の移動・壁・地面との当たり判定
     for (EnemyData& data : enemyDataList)
