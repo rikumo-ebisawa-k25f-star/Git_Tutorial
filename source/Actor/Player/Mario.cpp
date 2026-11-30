@@ -13,6 +13,18 @@ Mario::Mario(float x, float y)
 
 void Mario::Update()
 {
+    static bool enterOld = false;
+
+    bool enterNow =
+        CheckHitKey(KEY_INPUT_RETURN);
+
+    if (enterNow && !enterOld)
+    {
+        isSuperMario = !isSuperMario;
+    }
+
+    enterOld = enterNow;
+
     MoveX();
     MoveY();
     ApplyPhysics();
@@ -20,9 +32,11 @@ void Mario::Update()
 
 void Mario::Draw(int cameraX)
 {
+    int height = isSuperMario ? 64 : 32;
+
     DrawBox(
         (int)(Mx - cameraX - 16),
-        (int)(My - 32),
+        (int)(My - height),
         (int)(Mx - cameraX + 16),
         (int)(My),
         GetColor(255, 0, 0),
@@ -33,18 +47,18 @@ void Mario::MoveX()
     float limitSpeed = maxSpeed;
 
     // ダッシュ
-    if (CheckHitKey(KEY_INPUT_X))
+    if (CheckHitKey(KEY_INPUT_Z))
     {
         limitSpeed = dashSpeed;
     }
 
     // 右移動
-    if (CheckHitKey(KEY_INPUT_RIGHT))
+    if (CheckHitKey(KEY_INPUT_D))
     {
         vx += onGround ? moveAccel : airAccel;
     }
     // 左移動
-    else if (CheckHitKey(KEY_INPUT_LEFT))
+    else if (CheckHitKey(KEY_INPUT_A))
     {
         vx -= onGround ? moveAccel : airAccel;
     }
@@ -88,14 +102,14 @@ void Mario::MoveY()
 {
     // ジャンプ開始
     if (onGround &&
-        CheckHitKey(KEY_INPUT_Z))
+        CheckHitKey(KEY_INPUT_SPACE))
     {
         vy = jumpPower;
         onGround = false;
     }
 
     // 可変ジャンプ
-    if (!CheckHitKey(KEY_INPUT_Z) &&
+    if (!CheckHitKey(KEY_INPUT_SPACE) &&
         vy < 0.0f)
     {
         vy *= 0.85f;
@@ -169,4 +183,19 @@ float Mario::GetFootRightX() const
 float Mario::GetFootY() const
 {
     return My;
+}
+
+bool Mario::IsSuperMario() const
+{
+    return isSuperMario;
+}
+
+void Mario::SetSuperMario(bool flag)
+{
+    isSuperMario = flag;
+}
+
+int Mario::GetHeight() const
+{
+    return isSuperMario ? 64 : 32;
 }

@@ -302,12 +302,16 @@ static void CheckCollision()
             StageData::CHIP_SIZE);
 
     int bodyTopY =
-        (int)((s_pMario->GetY() - 28) /
-            StageData::CHIP_SIZE);
+        (int)(
+            (s_pMario->GetY()
+                - s_pMario->GetHeight()
+                + 4)
+            / StageData::CHIP_SIZE);
 
     int bodyBottomY =
-        (int)((s_pMario->GetY() - 4) /
-            StageData::CHIP_SIZE);
+        (int)(
+            (s_pMario->GetY() - 4)
+            / StageData::CHIP_SIZE);
 
     // 左壁
     if (s_pMario->GetVX() < 0)
@@ -358,16 +362,17 @@ static void CheckCollision()
     if (s_pMario->GetVY() < 0)
     {
         int headY =
-            (int)((s_pMario->GetY() - 32) /
-                StageData::CHIP_SIZE);
+            (int)((s_pMario->GetY()
+                - s_pMario->GetHeight())
+                / StageData::CHIP_SIZE);
 
         int leftHeadX =
-            (int)((s_pMario->GetX() - 12) /
-                StageData::CHIP_SIZE);
+            (int)((s_pMario->GetX() - 12)
+                / StageData::CHIP_SIZE);
 
         int rightHeadX =
-            (int)((s_pMario->GetX() + 12) /
-                StageData::CHIP_SIZE);
+            (int)((s_pMario->GetX() + 12)
+                / StageData::CHIP_SIZE);
 
         bool hitHead =
             s_stage.IsSolidBlock(leftHeadX, headY) ||
@@ -377,16 +382,40 @@ static void CheckCollision()
         {
             s_pMario->SetVY(0.0f);
 
-            // ハテナブロック判定用
-            int blockID =
+            int leftBlockID =
                 s_stage.GetBlockChip(
                     leftHeadX,
                     headY);
 
-            if (blockID == 37)
+            int rightBlockID =
+                s_stage.GetBlockChip(
+                    rightHeadX,
+                    headY);
+
+            // ハテナブロック
+            if (leftBlockID == 37 ||
+                rightBlockID == 37)
             {
-                // TODO:
-                // ハテナブロック処理
+                // TODO
+                // コインやキノコ生成
+            }
+
+            // スーパーマリオならレンガを破壊
+            if (s_pMario->IsSuperMario())
+            {
+                if (leftBlockID == 33)
+                {
+                    s_stage.BreakBlock(
+                        leftHeadX,
+                        headY);
+                }
+
+                if (rightBlockID == 33)
+                {
+                    s_stage.BreakBlock(
+                        rightHeadX,
+                        headY);
+                }
             }
         }
     }

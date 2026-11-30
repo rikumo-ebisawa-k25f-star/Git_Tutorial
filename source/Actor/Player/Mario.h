@@ -29,6 +29,12 @@ public:
     float GetFootRightX() const;
     float GetFootY() const;
 
+    bool IsSuperMario() const;
+    void SetSuperMario(bool flag);
+
+    int GetHeight() const;
+    
+
 private:
 
     void MoveX();
@@ -52,8 +58,11 @@ private:
 
     const float airAccel = 0.10f;
 
-    const float maxSpeed = 3.0f;
-    const float dashSpeed = 5.0f;
+    const float maxSpeed = 2.0f;
+    const float dashSpeed = 3.0f;
 
     const float jumpPower = -15.0f;
+
+
+    bool isSuperMario = false;
 };
