@@ -129,6 +129,7 @@ void StageData::UnloadMapImages()
 }
 void StageData::StartBounce(int chipX, int chipY)
 {
+    int targetY = chipY + 1;
     // すでに同じ場所が揺れていたら二重に追加しない
     for (const auto& b : m_bounceBlocks) {
         if (b.chipX == chipX && b.chipY == chipY) return;
@@ -175,8 +176,7 @@ void StageData::DrawMap(int cameraX, int screenWidth) const
         for (int x = startX; x <= endX; ++x)
         {
             int drawX = x * CHIP_SIZE - cameraX;
-            int drawY = y * CHIP_SIZE;
-
+            int drawY = (y - 1) * CHIP_SIZE;
             // 1. 背景レイヤーを描画
             int bgType = m_bgData[y][x];
             if (bgType >= 0 && bgType < MAX_CHIP_TYPES && m_chipHandles[bgType] != -1)
@@ -188,29 +188,38 @@ void StageData::DrawMap(int cameraX, int screenWidth) const
                 DrawBox(drawX, drawY, drawX + CHIP_SIZE, drawY + CHIP_SIZE, skyColor, TRUE);
             }*/
 
-            // 2. ブロックレイヤーを描画
             int blockType = m_blockData[y][x];
             if (blockType == 0) continue;
 
-            // ハテナブロックの描画
+            // 揺れアニメーション中のブロックならY座標を上にズラす
+            int bounceOffsetY = 0;
+            for (const auto& b : m_bounceBlocks) {
+                if (b.chipX == x && b.chipY == y) {
+                    bounceOffsetY = static_cast<int>(b.offsetY);
+                    break;
+                }
+            }
+            int blockDrawY = drawY + bounceOffsetY;
+
+            // ハテナブロックの描画（drawY の代わりに blockDrawY を使う）
             if (blockType == 37)
             {
                 if (m_hatenaHandles[m_animFrame] != -1)
                 {
-                    DrawGraph(drawX, drawY, m_hatenaHandles[m_animFrame], TRUE);
+                    DrawGraph(drawX, blockDrawY, m_hatenaHandles[m_animFrame], TRUE);
                 }
                 else
                 {
-                    DrawBox(drawX, drawY, drawX + CHIP_SIZE, drawY + CHIP_SIZE, hatenaFallbackColor, TRUE);
+                    DrawBox(drawX, blockDrawY, drawX + CHIP_SIZE, blockDrawY + CHIP_SIZE, hatenaFallbackColor, TRUE);
                 }
             }
             else if (blockType > 0 && blockType < MAX_CHIP_TYPES && m_chipHandles[blockType] != -1)
             {
-                DrawGraph(drawX, drawY, m_chipHandles[blockType], TRUE);
+                DrawGraph(drawX, blockDrawY, m_chipHandles[blockType], TRUE);
             }
             else
             {
-                DrawBox(drawX, drawY, drawX + CHIP_SIZE, drawY + CHIP_SIZE, blockFallbackColor, TRUE);
+                DrawBox(drawX, blockDrawY, drawX + CHIP_SIZE, blockDrawY + CHIP_SIZE, blockFallbackColor, TRUE);
             }
         }
     }
@@ -219,15 +228,20 @@ void StageData::DrawMap(int cameraX, int screenWidth) const
 
 int StageData::GetBlockChip(int x, int y) const
 {
-    if (x < 0 || x >= MAP_WIDTH || y < 0 || y >= MAP_HEIGHT)
+    int targetY = y + 1;
+    if (x < 0 || x >= MAP_WIDTH || targetY < 0 || targetY >= MAP_HEIGHT)
     {
         return 0; // 範囲外は空気扱い
     }
-    return m_blockData[y][x];
+    return m_blockData[targetY][x];
 }
 bool StageData::IsSolidBlock(int chipX, int chipY) const
 {
-    int id = GetBlockChip(chipX, chipY);
+    int targetY = chipY + 1; // 描画を (y - 1) にした分、判定は +1 して合わせる
+    if (chipX < 0 || chipX >= MAP_WIDTH || targetY < 0 || targetY >= MAP_HEIGHT)
+        return false;
+
+    int id = m_blockData[targetY][chipX];
 
     // 0（空気）や、ゴールポール（21, 22）など「すり抜けるもの」以外は壁（true）とする
     if (id == 0 || id == 21 || id == 22)
@@ -238,8 +252,12 @@ bool StageData::IsSolidBlock(int chipX, int chipY) const
 }
 void StageData::BreakBlock(int chipX, int chipY)
 {
-    if (GetBlockChip(chipX, chipY) == 33) // レンガブロックなら
+    int targetY = chipY + 1;
+    if (chipX < 0 || chipX >= MAP_WIDTH || targetY < 0 || targetY >= MAP_HEIGHT)
+        return;
+
+    if (m_blockData[targetY][chipX] == 33) // レンガブロックなら
     {
-        m_blockData[chipY][chipX] = 0;    // 0（空気）にして消す
+        m_blockData[targetY][chipX] = 0;   // 0（空気）にして消す
     }
 }
