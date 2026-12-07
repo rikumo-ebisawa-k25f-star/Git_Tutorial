@@ -1,6 +1,6 @@
-
 #pragma once
-
+#include <vector>
+#include "../Actor/Item/Item.h"
 #include "../Actor/Enemy/Kuribo.h"
 
 class InGameScene

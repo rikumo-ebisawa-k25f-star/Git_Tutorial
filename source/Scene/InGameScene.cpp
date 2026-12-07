@@ -172,7 +172,9 @@
 #include "../Actor/Enemy/Kuribo.h"
 
 static int s_cameraX = 0;
-
+static std::vector<Item> s_items;
+static int s_mushroomHandle = -1;
+static bool s_prevKeyK = false;
 static StageData s_stage;
 static Mario* s_pMario = nullptr;
 static Kuribo s_kuribo;
@@ -188,6 +190,8 @@ static void CheckCollision();
 bool InitInGameScene()
 {
     s_cameraX = 0;
+    s_items.clear();
+    s_mushroomHandle = LoadGraph("assets/assets/Images/Item/mushroom.png");
 
     if (!s_stage.LoadBgCSV(
         "assets/assets/Data/BackGroundData (1).csv"))
@@ -228,6 +232,25 @@ bool InitInGameScene()
 void UpdateInGameScene()
 {
     s_stage.UpdateMap();
+
+    // Kキーの現在の状態を取得（押されていたら true）
+    bool currentKeyK = (CheckHitKey(KEY_INPUT_K) != 0);
+
+    // 「今押された && 前のフレームは押されていなかった」＝ 押した瞬間だけ実行！
+    if (currentKeyK && !s_prevKeyK)
+    {
+        // テスト用の出現位置（カメラ位置 + 200 に出すとスクロール後も画面内に見えます）
+        s_items.emplace_back(ItemType::Mushroom, (float)s_cameraX + 200.0f, 200.0f, s_mushroomHandle);
+    }
+
+    // 次のフレームのために今回のキー状態を保存
+    s_prevKeyK = currentKeyK;
+
+    // 出現中の全アイテムを更新
+    for (auto& item : s_items)
+    {
+        item.Update(1.0f / 60.0f, s_stage);
+    }
 
     if (s_pMario)
     {
@@ -276,6 +299,11 @@ void DrawInGameScene()
 
     s_kuribo.Draw(
         (float)s_cameraX);
+
+    for (const auto& item : s_items)
+    {
+        item.Draw(s_cameraX);
+    }
 }
 
 //
@@ -466,9 +494,10 @@ static void CheckCollision()
             s_pMario->SetGround(false);
         }
     }
+
     //-----------------------------------
-  // 敵との当たり判定
-  //-----------------------------------
+    // 敵との当たり判定
+    //-----------------------------------
 
     float playerVy = s_pMario->GetVY();
 
@@ -485,11 +514,6 @@ static void CheckCollision()
     {
         s_pMario->SetVY(playerVy);
     }
-   ///*  横から敵に当たった
-   // else if (collision == 2)
-   // {
-   //     s_pMario->Die();
-   // }*/
 }
 
 //
@@ -503,6 +527,13 @@ void FinalizeInGameScene()
         delete s_pMario;
         s_pMario = nullptr;
     }
+
+    if (s_mushroomHandle != -1)
+    {
+        DeleteGraph(s_mushroomHandle);
+        s_mushroomHandle = -1;
+    }
+    s_items.clear();
 
     s_stage.UnloadMapImages();
 }
