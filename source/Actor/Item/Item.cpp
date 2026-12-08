@@ -14,12 +14,69 @@ Item::Item(ItemType itemType, float startX, float startY, int handle)
     // キノコ系なら最初から右へ移動させる
     if (type == ItemType::Mushroom || type == ItemType::OneUp)
     {
-        vx = 100.0f; // 1秒間に100ピクセル右へ移動（速度はお好みで調整）
+        vx = 40.0f; // 1秒間に100ピクセル右へ移動（速度はお好みで調整）
     }
 }
 void Item::Update(float delta_time, const StageData& stage)
 {
     if (!isAlive) return;
+    x += vx * delta_time;
+
+    // 上端と下端の2点で壁チェック（めり込み防止のため少し内側を見る）
+    int topChipY = static_cast<int>((y + 4.0f) / StageData::CHIP_SIZE);
+    int bottomChipY = static_cast<int>((y + height - 4.0f) / StageData::CHIP_SIZE);
+
+    if (vx > 0.0f) // 右へ移動中
+    {
+        int rightChipX = static_cast<int>((x + width) / StageData::CHIP_SIZE);
+        if (stage.IsSolidBlock(rightChipX, topChipY) || stage.IsSolidBlock(rightChipX, bottomChipY))
+        {
+            x = rightChipX * StageData::CHIP_SIZE - width; // 壁の左端にピタッと合わせる
+            vx = -vx; // 左へ反転！
+        }
+    }
+    else if (vx < 0.0f) // 左へ移動中
+    {
+        int leftChipX = static_cast<int>(x / StageData::CHIP_SIZE);
+        if (stage.IsSolidBlock(leftChipX, topChipY) || stage.IsSolidBlock(leftChipX, bottomChipY))
+        {
+            x = (leftChipX + 1) * StageData::CHIP_SIZE; // 壁の右端にピタッと合わせる
+            vx = -vx; // 右へ反転！
+        }
+    }
+
+    // -----------------------------------------
+    // 2. 重力と縦移動（落下）
+    // -----------------------------------------
+    const float GRAVITY = 980.0f;       // 重力加速度
+    const float MAX_FALL_SPEED = 500.0f; // 最大落下速度
+
+    vy += GRAVITY * delta_time;
+    if (vy > MAX_FALL_SPEED) vy = MAX_FALL_SPEED;
+
+    y += vy * delta_time;
+
+    // -----------------------------------------
+    // 3. 床（地面）との当たり判定
+    // -----------------------------------------
+    if (vy >= 0.0f)
+    {
+        int leftFootX = static_cast<int>((x + 4.0f) / StageData::CHIP_SIZE);
+        int rightFootX = static_cast<int>((x + width - 4.0f) / StageData::CHIP_SIZE);
+        int footChipY = static_cast<int>((y + height) / StageData::CHIP_SIZE);
+
+        if (stage.IsSolidBlock(leftFootX, footChipY) || stage.IsSolidBlock(rightFootX, footChipY))
+        {
+            y = footChipY * StageData::CHIP_SIZE - height; // 床の上にピタッと乗せる
+            vy = 0.0f;
+        }
+    }
+
+    // 画面下の穴に落ちたら消滅させる
+    if (y > StageData::MAP_HEIGHT * StageData::CHIP_SIZE)
+    {
+        isAlive = false;
+    }
 }
 void Item::Draw(int cameraX)const
 {

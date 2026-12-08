@@ -1,4 +1,5 @@
 #pragma once
+#include "../../File/StageData.h"
 class StageData;
 enum class ItemType 
 {
