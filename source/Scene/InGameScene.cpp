@@ -180,7 +180,23 @@ static Mario* s_pMario = nullptr;
 static Kuribo s_kuribo;
 
 static void CheckCollision();
+static ItemType GetItemTypeFromBlock(int chipX, int chipY)
+{
+    if (chipX == 24 && chipY == 11)
+    {
+        return ItemType::Mushroom;
+    }
+    if (chipX == 81 && chipY == 11)
+    {
+        return ItemType::Flower;
+    }
+    if (chipX == 104 && chipY == 11)
+    {
+        return ItemType::star;
+    }
 
+    return ItemType::Coin;
+}
 #define SCREEN_WIDTH 512
 
 //-------------------------------------------------

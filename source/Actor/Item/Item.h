@@ -6,7 +6,8 @@ enum class ItemType
     Mushroom,   // スーパーキノコ
     OneUp,      // 1UPキノコ
     Flower,     // ファイアフラワー
-    Coin        // コイン
+    Coin,     // コイン
+    star
 };
 
 class Item {
