@@ -34,6 +34,35 @@ public:
 
     int GetHeight() const;
     
+   
+    int marioHandle[8];
+    int superMarioHandle[8];
+    int fireMarioHandle[8];
+
+    int animFrame = 0;
+    int animTimer = 0;
+
+    enum MarioState
+    {
+        SMALL_MARIO,
+        SUPER_MARIO,
+        FIRE_MARIO
+    };
+
+    MarioState marioState;
+
+    enum AnimationState
+    {
+        IDLE,
+        WALK1,
+        WALK2,
+        WALK3,
+        JUMP
+    };
+
+    AnimationState animState;
+
+    bool isRight;
 
 private:
 

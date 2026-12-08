@@ -1,4 +1,5 @@
 #include "Mario.h"
+#include <cmath>
 
 Mario::Mario(float x, float y)
 {
@@ -9,7 +10,50 @@ Mario::Mario(float x, float y)
     vy = 0.0f;
 
     onGround = false;
+
+    for (int i = 0; i < 8; i++)
+    {
+        marioHandle[i] = -1;
+    }
+  
+    int result = LoadDivGraph(
+        "assets/assets/Images/Mario/mario.png",
+        8,
+        8,
+        1,
+        32,
+        32,
+        marioHandle);
+
+    LoadDivGraph(
+        "assets/assets/Images/Mario/dekamario.png",
+        8,
+        8,
+        1,
+        32,
+        64,
+        superMarioHandle);
+
+    LoadDivGraph(
+        "assets/assets/Images/Mario/faiyamario.png",
+        8,
+        8,
+        1,
+        32,
+        64,
+        fireMarioHandle);
+
+    marioState = SMALL_MARIO;
+
+    animFrame = 0;
+    animTimer = 0;
+
+    isRight = true;
 }
+
+
+
+
 
 void Mario::Update()
 {
@@ -20,7 +64,8 @@ void Mario::Update()
 
     if (enterNow && !enterOld)
     {
-        isSuperMario = !isSuperMario;
+        marioState =
+            (MarioState)((marioState + 1) % 3);
     }
 
     enterOld = enterNow;
@@ -28,20 +73,148 @@ void Mario::Update()
     MoveX();
     MoveY();
     ApplyPhysics();
+
+    animTimer++;
+
+    if (fabs(vx) > 0.1f)
+    {
+        if (animTimer % 10 == 0)
+        {
+            animFrame++;
+
+            if (animFrame > 3)
+            {
+                animFrame = 1;
+            }
+        }
+    }
+    else
+    {
+        animFrame = 0;
+    }
 }
 
 void Mario::Draw(int cameraX)
 {
-    int height = isSuperMario ? 64 : 32;
+    int graphNo = 0;
+    ///////////////////////////////////
+    if (!onGround)
+    {
+        animState = JUMP;
+    }
+    else if (std::fabs(vx) > 0.1f)
+    {
+        if (animFrame == 1)
+            animState = WALK1;
+        else if (animFrame == 2)
+            animState = WALK2;
+        else
+            animState = WALK3;
+    }
+    else
+    {
+        animState = IDLE;
+    }
+    
+    //小まりお
+    int smallIndex = 0;
 
+    switch (animState)
+    {
+    case IDLE:  smallIndex = 0; break;
+    case WALK1: smallIndex = 1; break;
+    case WALK2: smallIndex = 2; break;
+    case WALK3: smallIndex = 3; break;
+    case JUMP:  smallIndex = 5; break;
+    }
+    //スーパーマリオ
+    int superIndex = 0;
+
+    switch (animState)
+    {
+    case IDLE:  superIndex = 0; break;
+    case WALK1: superIndex = 2; break;
+    case WALK2: superIndex = 3; break;
+    case WALK3: superIndex = 4; break;
+    case JUMP:  superIndex = 6; break;
+    }
+
+
+    //// ジャンプ
+    //if (!onGround)
+    //{
+    //    graphNo = 5;
+    //}
+    //// 歩き
+    //else if (std::fabs(vx) > 0.1f)
+    //{
+    //    graphNo = animFrame;
+    //}
+    //// 待機
+    //else
+    //{
+    //    graphNo = 0;
+    //}
+
+    // 使用する画像セットを決定
+    int* currentHandle = marioHandle;
+
+    int spriteIndex;
+    switch (marioState)
+    {
+    case SMALL_MARIO:
+        currentHandle = marioHandle;
+        spriteIndex = smallIndex;
+        break;
+
+    case SUPER_MARIO:
+        currentHandle = superMarioHandle;
+        spriteIndex = superIndex;
+        break;
+
+    case FIRE_MARIO:
+        currentHandle = fireMarioHandle;
+        spriteIndex = superIndex;
+        break;
+    }
+
+    int drawX =
+        (int)(Mx - cameraX - 16);
+
+    int drawY =
+        (int)(My - GetHeight());
+
+#ifdef _DEBUG
+    // 当たり判定確認用
+    /*
     DrawBox(
-        (int)(Mx - cameraX - 16),
-        (int)(My - height),
-        (int)(Mx - cameraX + 16),
-        (int)(My),
-        GetColor(255, 0, 0),
-        TRUE);
+        drawX,
+        drawY,
+        drawX + 32,
+        drawY + GetHeight(),
+        GetColor(255,0,0),
+        FALSE);
+    */
+#endif
+
+    if (vx >= 0)
+    {
+        DrawGraph(
+            drawX,
+            drawY,
+            currentHandle[spriteIndex],
+            TRUE);
+    }
+    else
+    {
+        DrawTurnGraph(
+            drawX,
+            drawY,
+            currentHandle[spriteIndex],
+            TRUE);
+    }
 }
+
 void Mario::MoveX()
 {
     float limitSpeed = maxSpeed;
@@ -187,7 +360,7 @@ float Mario::GetFootY() const
 
 bool Mario::IsSuperMario() const
 {
-    return isSuperMario;
+    return marioState != SMALL_MARIO;
 }
 
 void Mario::SetSuperMario(bool flag)
@@ -197,5 +370,17 @@ void Mario::SetSuperMario(bool flag)
 
 int Mario::GetHeight() const
 {
-    return isSuperMario ? 64 : 32;
+    switch (marioState)
+    {
+    case SMALL_MARIO:
+        return 32;
+
+    case SUPER_MARIO:
+        return 64;
+
+    case FIRE_MARIO:
+        return 64;
+    }
+
+    return 32;
 }
