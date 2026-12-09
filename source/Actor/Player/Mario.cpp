@@ -139,23 +139,6 @@ void Mario::Draw(int cameraX)
     case JUMP:  superIndex = 6; break;
     }
 
-
-    //// ジャンプ
-    //if (!onGround)
-    //{
-    //    graphNo = 5;
-    //}
-    //// 歩き
-    //else if (std::fabs(vx) > 0.1f)
-    //{
-    //    graphNo = animFrame;
-    //}
-    //// 待機
-    //else
-    //{
-    //    graphNo = 0;
-    //}
-
     // 使用する画像セットを決定
     int* currentHandle = marioHandle;
 
