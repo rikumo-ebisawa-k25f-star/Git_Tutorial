@@ -174,6 +174,9 @@
 static int s_cameraX = 0;
 static std::vector<Item> s_items;
 static int s_mushroomHandle = -1;
+static int s_flowerHandle = -1;
+static int s_starHandle = -1;
+static int s_coinHandles[4] = { -1, -1, -1, -1 };
 static bool s_prevKeyK = false;
 static StageData s_stage;
 static Mario* s_pMario = nullptr;
@@ -208,7 +211,9 @@ bool InitInGameScene()
     s_cameraX = 0;
     s_items.clear();
     s_mushroomHandle = LoadGraph("assets/assets/Images/Item/mushroom.png");
-
+    s_flowerHandle = LoadGraph("assets/assets/Images/Item/flower.png");   // ← フラワーの画像格納場所
+    s_starHandle = LoadGraph("assets/assets/Images/Item/star.png");     // ← スターの画像格納場所
+    s_coinHandles[0] =LoadDivGraph("assets/assets/Images/Item/coin.png", 4, 4, 1, 32, 32, s_coinHandles);
     if (!s_stage.LoadBgCSV(
         "assets/assets/Data/BackGroundData (1).csv"))
     {
@@ -248,7 +253,11 @@ bool InitInGameScene()
 void UpdateInGameScene()
 {
     s_stage.UpdateMap();
+    static int s_coinAnimTimer = 0;
+    s_coinAnimTimer++;
+    int coinFrame = (s_coinAnimTimer / 5) % 4; // 5フレームごとに 0→1→2→3 をループ
 
+    
     // Kキーの現在の状態を取得（押されていたら true）
     bool currentKeyK = (CheckHitKey(KEY_INPUT_K) != 0);
 
@@ -266,6 +275,13 @@ void UpdateInGameScene()
     for (auto& item : s_items)
     {
         item.Update(1.0f / 60.0f, s_stage);
+       
+
+        // コインなら今のコマの画像ハンドルに差し替える
+        if (item.GetType() == ItemType::Coin)
+        {
+            item.SetGraphHandle(s_coinHandles[coinFrame]);
+        }
     }
 
     if (s_pMario)
@@ -296,6 +312,11 @@ void UpdateInGameScene()
     }
 
     s_kuribo.Update((float)s_cameraX);
+    s_items.erase(
+        std::remove_if(s_items.begin(), s_items.end(), [](const Item& item) { return !item.IsAlive(); }),
+        s_items.end()
+    );
+
 }
 
 //
@@ -442,6 +463,36 @@ static void CheckCollision()
             {
                 // TODO
                 // コインやキノコ生成
+                // 叩いたブロックのX座標（マス目）を取得
+                    int targetChipX = (leftBlockID == 37) ? leftHeadX : rightHeadX;
+                    s_stage.StartBounce(targetChipX, headY + 1);
+                // さっき見つけた関数で、このマス目の中身を判定！
+                ItemType spawnType = GetItemTypeFromBlock(targetChipX, headY+1);
+
+                // ブロックの1マス上の位置（ピクセル座標）を計算
+                float spawnX = (float)(targetChipX * StageData::CHIP_SIZE);
+                float spawnY = (float)((headY - 1) * StageData::CHIP_SIZE);
+
+                // 種類ごとに画像ハンドルを選んで生成
+                int handle = s_mushroomHandle; // 仮（または種類ごとに分岐）
+                switch (spawnType)
+                {
+                case ItemType::Mushroom:
+                    handle = s_mushroomHandle;
+                    break;
+                case ItemType::Flower:
+                    handle = s_flowerHandle;   // 用意した画像ハンドル
+                    break;
+                case ItemType::star:       
+                    handle = s_starHandle;     // 用意した画像ハンドル
+                    break;
+                case ItemType::Coin:
+                default:
+                    handle = s_coinHandles[0];     // 用意した画像ハンドル
+                    break;
+                }
+
+                s_items.emplace_back(spawnType, spawnX, spawnY, handle);
             }
 
             // スーパーマリオならレンガを破壊
@@ -460,6 +511,12 @@ static void CheckCollision()
                         rightHeadX,
                         headY);
                 }
+            }
+            else
+            {
+                // チビマリオなら壊れずにポンッと揺れるだけ！
+                if (leftBlockID == 33)  s_stage.StartBounce(leftHeadX, headY + 1);
+                if (rightBlockID == 33) s_stage.StartBounce(rightHeadX, headY + 1);
             }
         }
     }
@@ -538,6 +595,14 @@ static void CheckCollision()
 
 void FinalizeInGameScene()
 {
+    for (int i = 0; i < 4; ++i)
+    {
+        if (s_coinHandles[i] != -1)
+        {
+            DeleteGraph(s_coinHandles[i]);
+            s_coinHandles[i] = -1;
+        }
+    }
     if (s_pMario)
     {
         delete s_pMario;

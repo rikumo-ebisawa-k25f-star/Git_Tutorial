@@ -18,10 +18,10 @@ private:
     float width, height;// 当たり判定サイズ（32x32など）
     bool isAlive;       // 画面に存在しているか
     int graphHandle;    // 画像ハンドル
-
+    int coinTimer = 0;
 public:
     Item(ItemType itemType, float startX, float startY, int handle = -1);
-
+    void SetGraphHandle(int handle) { graphHandle = handle; }
     void Update(float delta_second, const StageData& stage); // マップ判定込みで更新
     void Draw(int cameraX) const;                            // カメラ位置に合わせて描画
     void OnCollideWithPlayer();                              // プレイヤーと当たった時の処理

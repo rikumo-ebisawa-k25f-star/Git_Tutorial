@@ -16,11 +16,27 @@ Item::Item(ItemType itemType, float startX, float startY, int handle)
     {
         vx = 40.0f; // 1秒間に100ピクセル右へ移動（速度はお好みで調整）
     }
+    if (type == ItemType::Coin)
+    {
+        vy = -6.0f; // マイナスなので上に向かって飛び出す！
+    }
 }
 void Item::Update(float delta_time, const StageData& stage)
 {
     if (!isAlive) return;
     x += vx * delta_time;
+    if (type == ItemType::Coin)
+    {
+        y += vy;
+        vy += 0.5f; // 重力
+
+        coinTimer++;
+        if (coinTimer >= 20) // 20フレーム（1周）したら消す
+        {
+            isAlive = false;
+        }
+        return; // コインはここで終わり
+    }
 
     // 上端と下端の2点で壁チェック（めり込み防止のため少し内側を見る）
     int topChipY = static_cast<int>((y + 4.0f) / StageData::CHIP_SIZE);
@@ -44,6 +60,7 @@ void Item::Update(float delta_time, const StageData& stage)
             vx = -vx; // 右へ反転！
         }
     }
+
 
     // -----------------------------------------
     // 2. 重力と縦移動（落下）
