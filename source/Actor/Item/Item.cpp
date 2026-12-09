@@ -37,6 +37,13 @@ void Item::Update(float delta_time, const StageData& stage)
         }
         return; // コインはここで終わり
     }
+    if (type == ItemType::Flower)
+    {
+      
+
+       
+        return; // コインはここで終わり
+    }
 
     // 上端と下端の2点で壁チェック（めり込み防止のため少し内側を見る）
     int topChipY = static_cast<int>((y + 4.0f) / StageData::CHIP_SIZE);

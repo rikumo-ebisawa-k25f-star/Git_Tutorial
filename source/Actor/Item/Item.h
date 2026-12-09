@@ -19,6 +19,7 @@ private:
     bool isAlive;       // ‰æ–Ê‚É‘¶İ‚µ‚Ä‚¢‚é‚©
     int graphHandle;    // ‰æ‘œƒnƒ“ƒhƒ‹
     int coinTimer = 0;
+    int flowerTimer = 0;
 public:
     Item(ItemType itemType, float startX, float startY, int handle = -1);
     void SetGraphHandle(int handle) { graphHandle = handle; }
