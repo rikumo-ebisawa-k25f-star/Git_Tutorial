@@ -49,6 +49,7 @@ Mario::Mario(float x, float y)
     animTimer = 0;
 
     isRight = true;
+    animState = IDLE;
 }
 
 
@@ -96,11 +97,26 @@ void Mario::Update()
 
 void Mario::Draw(int cameraX)
 {
+   // printfDx("vx=%.2f", vx);
+
     int graphNo = 0;
     ///////////////////////////////////
-    if (!onGround)
+ 
+    if (CheckHitKey(KEY_INPUT_S) &&
+        onGround)
+    {
+        animState = CROUCH;
+    }
+    else if (!onGround)
     {
         animState = JUMP;
+    }
+    else if (
+        (vx > 0.5f && CheckHitKey(KEY_INPUT_A)) ||
+        (vx < -0.5f && CheckHitKey(KEY_INPUT_D))
+        )
+    {
+        animState = BRAKE;
     }
     else if (std::fabs(vx) > 0.1f)
     {
@@ -121,28 +137,33 @@ void Mario::Draw(int cameraX)
 
     switch (animState)
     {
-    case IDLE:  smallIndex = 0; break;
-    case WALK1: smallIndex = 1; break;
-    case WALK2: smallIndex = 2; break;
-    case WALK3: smallIndex = 3; break;
-    case JUMP:  smallIndex = 5; break;
+    case IDLE:   smallIndex = 0; break;
+    case CROUCH: smallIndex = 0; break;
+    case WALK1:  smallIndex = 1; break;
+    case WALK2:  smallIndex = 2; break;
+    case WALK3:  smallIndex = 3; break;
+    case BRAKE:  smallIndex = 4; break;
+    case JUMP:   smallIndex = 5; break;
     }
     //スーパーマリオ
     int superIndex = 0;
 
     switch (animState)
     {
-    case IDLE:  superIndex = 0; break;
-    case WALK1: superIndex = 2; break;
-    case WALK2: superIndex = 3; break;
-    case WALK3: superIndex = 4; break;
-    case JUMP:  superIndex = 6; break;
+    case IDLE:   superIndex = 0; break;
+    case CROUCH: superIndex = 1; break;
+    case WALK1:  superIndex = 2; break;
+    case WALK2:  superIndex = 3; break;
+    case WALK3:  superIndex = 4; break;
+    case BRAKE:  superIndex = 5; break;
+    case JUMP:   superIndex = 6; break;
     }
 
     // 使用する画像セットを決定
     int* currentHandle = marioHandle;
 
-    int spriteIndex;
+    int spriteIndex = 0;
+
     switch (marioState)
     {
     case SMALL_MARIO:
@@ -180,7 +201,7 @@ void Mario::Draw(int cameraX)
     */
 #endif
 
-    if (vx >= 0)
+    if (isRight)
     {
         DrawGraph(
             drawX,
@@ -202,23 +223,87 @@ void Mario::MoveX()
 {
     float limitSpeed = maxSpeed;
 
+    bool pushRight =
+        CheckHitKey(KEY_INPUT_D);
+
+    bool pushLeft =
+        CheckHitKey(KEY_INPUT_A);
+
+    // しゃがみ
+    if (CheckHitKey(KEY_INPUT_S) &&
+        onGround)
+    {
+        if (vx > 0)
+        {
+            vx -= crouchDecel;
+            if (vx < 0) vx = 0;
+        }
+
+        if (vx < 0)
+        {
+            vx += crouchDecel;
+            if (vx > 0) vx = 0;
+        }
+
+        return;
+    }
+
     // ダッシュ
     if (CheckHitKey(KEY_INPUT_LSHIFT))
     {
         limitSpeed = dashSpeed;
     }
 
+    // 左右同時押し
+
+    if (pushLeft && pushRight)
+    {
+        if (vx > 0)
+        {
+            vx -= moveDecel;
+
+            if (vx < 0)
+            {
+                vx = 0;
+            }
+        }
+
+        if (vx < 0)
+        {
+            vx += moveDecel;
+
+            if (vx > 0)
+            {
+                vx = 0;
+            }
+        }
+    }
+    
     // 右移動
-    if (CheckHitKey(KEY_INPUT_D))
+   
+    else if (pushRight)
     {
-        vx += onGround ? moveAccel : airAccel;
+        isRight = true;
+
+        vx += onGround ?
+            moveAccel :
+            airAccel;
     }
+
+  
     // 左移動
-    else if (CheckHitKey(KEY_INPUT_A))
+    else if (pushLeft)
     {
-        vx -= onGround ? moveAccel : airAccel;
+        isRight = false;
+
+        vx -= onGround ?
+            moveAccel :
+            airAccel;
     }
-    // 減速
+
+   
+    // ニュートラル
+  
     else
     {
         if (vx > 0)
@@ -242,7 +327,9 @@ void Mario::MoveX()
         }
     }
 
+   
     // 最高速度制限
+  
     if (vx > limitSpeed)
     {
         vx = limitSpeed;
@@ -253,6 +340,7 @@ void Mario::MoveX()
         vx = -limitSpeed;
     }
 }
+
 
 void Mario::MoveY()
 {

@@ -57,8 +57,12 @@ public:
         WALK1,
         WALK2,
         WALK3,
-        JUMP
+        JUMP,
+        CROUCH,
+        BRAKE
     };
+
+
 
     AnimationState animState;
 
@@ -80,18 +84,21 @@ private:
 
     bool onGround;
 
-    const float gravity = 0.5f;
+    const float gravity = 0.3f;
 
-    const float moveAccel = 0.20f;
-    const float moveDecel = 0.15f;
+    const float moveAccel = 0.10f;
+    const float moveDecel = 0.07f;
+    const float brakeSpeed = 2.5f;
+   // const float brakeDecel = 0.03f;
 
     const float airAccel = 0.10f;
 
     const float maxSpeed = 2.0f;
     const float dashSpeed = 3.0f;
 
-    const float jumpPower = -15.0f;
+    const float jumpPower = -9.8f;
 
+    const float crouchDecel = 0.08f;
 
     bool isSuperMario = false;
 };
