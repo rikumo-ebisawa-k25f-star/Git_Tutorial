@@ -174,7 +174,7 @@
 static int s_cameraX = 0;
 static std::vector<Item> s_items;
 static int s_mushroomHandle = -1;
-static int s_flowerHandle = -1;
+static int s_flowerHandle[4] = { -1, -1, -1, -1 };
 static int s_starHandle = -1;
 static int s_coinHandles[4] = { -1, -1, -1, -1 };
 static bool s_prevKeyK = false;
@@ -185,15 +185,15 @@ static Kuribo s_kuribo;
 static void CheckCollision();
 static ItemType GetItemTypeFromBlock(int chipX, int chipY)
 {
-    if (chipX == 24 && chipY == 11)
+    if (chipX == 23 && chipY == 10)
     {
         return ItemType::Mushroom;
     }
-    if (chipX == 81 && chipY == 11)
+    if (chipX == 80 && chipY == 10)
     {
         return ItemType::Flower;
     }
-    if (chipX == 104 && chipY == 11)
+    if (chipX == 103 && chipY == 10)
     {
         return ItemType::star;
     }
@@ -211,7 +211,7 @@ bool InitInGameScene()
     s_cameraX = 0;
     s_items.clear();
     s_mushroomHandle = LoadGraph("assets/assets/Images/Item/mushroom.png");
-    s_flowerHandle = LoadGraph("assets/assets/Images/Item/flower.png");   // ← フラワーの画像格納場所
+    s_flowerHandle[0] = LoadDivGraph("assets/assets/Images/Item/flower.png", 4, 4, 1, 32, 32, s_flowerHandle);  // ← フラワーの画像格納場所
     s_starHandle = LoadGraph("assets/assets/Images/Item/star.png");     // ← スターの画像格納場所
     s_coinHandles[0] =LoadDivGraph("assets/assets/Images/Item/coin.png", 4, 4, 1, 32, 32, s_coinHandles);
     if (!s_stage.LoadBgCSV(
@@ -255,7 +255,10 @@ void UpdateInGameScene()
     s_stage.UpdateMap();
     static int s_coinAnimTimer = 0;
     s_coinAnimTimer++;
-    int coinFrame = (s_coinAnimTimer / 5) % 4; // 5フレームごとに 0→1→2→3 をループ
+    static int s_flowerAnimTimer = 0;
+    s_coinAnimTimer++;
+    int coinFrame = (s_flowerAnimTimer / 5) % 4;
+    int flowerFrame = (s_coinAnimTimer / 25) % 4; // 5フレームごとに 0→1→2→3 をループ
 
     
     // Kキーの現在の状態を取得（押されていたら true）
@@ -281,6 +284,11 @@ void UpdateInGameScene()
         if (item.GetType() == ItemType::Coin)
         {
             item.SetGraphHandle(s_coinHandles[coinFrame]);
+        }
+       
+        if (item.GetType() == ItemType::Flower)
+        {
+            item.SetGraphHandle(s_flowerHandle[flowerFrame]);
         }
     }
 
@@ -481,7 +489,7 @@ static void CheckCollision()
                     handle = s_mushroomHandle;
                     break;
                 case ItemType::Flower:
-                    handle = s_flowerHandle;   // 用意した画像ハンドル
+                    handle = s_flowerHandle[0];   // 用意した画像ハンドル
                     break;
                 case ItemType::star:       
                     handle = s_starHandle;     // 用意した画像ハンドル
@@ -601,6 +609,14 @@ void FinalizeInGameScene()
         {
             DeleteGraph(s_coinHandles[i]);
             s_coinHandles[i] = -1;
+        }
+    }
+    for (int i = 0; i < 4; ++i)
+    {
+        if (s_flowerHandle[i] != -1)
+        {
+            DeleteGraph(s_flowerHandle[i]);
+            s_flowerHandle[i] = -1;
         }
     }
     if (s_pMario)
