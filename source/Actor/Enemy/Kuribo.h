@@ -16,6 +16,9 @@ struct EnemyData
     int squashStartTime; // 踏みつけアニメーション開始時刻
     int shellState; // 0=通常, 1=停止した甲羅, 2=転がる甲羅
     int shellStartTime; // 甲羅になった時刻
+    bool isFalling;     // 甲羅に当たって落下中か
+    float fallVy;       // 落下速度
+    float fallAngle;    // 回転角度
 };
 
 class Kuribo

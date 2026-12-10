@@ -65,8 +65,7 @@ bool Kuribo::Init(
     // ‰EF’â~‚µ‚½b—…
     LoadDivGraph(
         "assets/assets/Images/Enemy/nokonoko_revival.png",
-        2, 2, 1,
-        32, 32,
+        2, 2, 1, 32, 32,
         nokonokoShellHandles
     );
 
@@ -159,7 +158,6 @@ bool Kuribo::Init(
                 data.normalHeight = data.height;
 
                 // StageData‚Ì•`‰æˆÊ’u‚É‡‚í‚¹‚é
-                // DrawMap‚Å‚Í (y - 1) * CHIP_SIZE ‚Å•`‰æ‚µ‚Ä‚¢‚é
                 data.y = (groundY - 1) * chipSize - data.height;
 
                 data.vy = 0.0f;
@@ -174,6 +172,11 @@ bool Kuribo::Init(
 
                 data.shellState = 0;
                 data.shellStartTime = 0;
+
+                // —‰ºƒAƒjƒ[ƒVƒ‡ƒ“‰Šú‰»
+                data.isFalling = false;
+                data.fallVy = 0.0f;
+                data.fallAngle = 0.0f;
 
                 enemyDataList.push_back(data);
             }
@@ -202,7 +205,34 @@ void Kuribo::Update(float cameraX)
         if (data.isDead)
             continue;
 
-        // “¥‚İ‚Â‚¯ƒAƒjƒ[ƒVƒ‡ƒ“’†
+        // b—…‚É“–‚½‚Á‚Ä—‰º’†
+        if (data.isFalling)
+        {
+            // ‰º•ûŒü‚É‰Á‘¬
+            data.fallVy += 0.25f;
+
+            if (data.fallVy > 6.0f)
+                data.fallVy = 6.0f;
+
+            // —‰º
+            data.y += data.fallVy;
+
+            // ‰¡•ûŒü‚É’e‚©‚ê‚é
+            data.x += data.dir * 1.5f;
+
+            // ‰ñ“]
+            data.fallAngle += 0.18f * data.dir;
+
+            // ‰æ–Ê‰º‚Ü‚Å—‚¿‚½‚çÁ‚·
+            if (data.y > 768.0f)
+            {
+                data.isDead = true;
+            }
+
+            continue;
+        }
+
+        // “¥‚İ‚Â‚¯ƒAƒjƒ[ƒVƒ‡ƒ“
         if (data.isSquashed)
         {
             if (GetNowCount() - data.squashStartTime >= 400)
@@ -242,7 +272,7 @@ void Kuribo::Update(float cameraX)
         // “]‚ª‚éb—…
         if (data.type == 55 && data.shellState == 2)
         {
-            moveSpeed = 5.0f;
+            moveSpeed = 3.0f;
         }
         // ’â~’†‚Ìb—…
         else if (data.type == 55 && data.shellState == 1)
@@ -253,7 +283,6 @@ void Kuribo::Update(float cameraX)
         data.x += moveSpeed * data.dir;
 
         // •Ç‚Æ‚Ì“–‚½‚è”»’è
-        // StageData‚Ì•`‰æˆÊ’u‚É‡‚í‚¹‚Ä +1 ‚·‚é
         int topMapY =
             (int)((data.y + 4.0f) / chipSize) + 1;
 
@@ -328,7 +357,6 @@ void Kuribo::Update(float cameraX)
         {
             float footY = data.y + data.height;
 
-            // StageData‚Ì•`‰æˆÊ’u‚É‡‚í‚¹‚Ä +1 ‚·‚é
             int mapY = (int)(footY / chipSize) + 1;
 
             int leftMapX =
@@ -352,7 +380,6 @@ void Kuribo::Update(float cameraX)
 
                 if (isGroundLeft || isGroundRight)
                 {
-                    // StageData‚Ì•`‰æˆÊ’u‚É‡‚í‚¹‚Ä -1 ‚·‚é
                     data.y = (mapY - 1) * chipSize - data.height;
                     data.vy = 0.0f;
                 }
@@ -376,7 +403,8 @@ void Kuribo::Update(float cameraX)
 
             if (target.isDead ||
                 !target.isActive ||
-                target.isSquashed)
+                target.isSquashed ||
+                target.isFalling)
                 continue;
 
             float shellLeft = shell.x + 2.0f;
@@ -394,7 +422,22 @@ void Kuribo::Update(float cameraX)
                 shellTop < targetBottom &&
                 shellBottom > targetTop)
             {
-                target.isDead = true;
+                if (target.type == 88)
+                {
+                    // ƒNƒŠƒ{[‚ğ—‰ºó‘Ô‚É‚·‚é
+                    target.isFalling = true;
+
+                    // ­‚µã•ûŒü‚Ö’e‚¢‚Ä‚©‚ç—‰º‚³‚¹‚é
+                    target.fallVy = -2.5f;
+                    target.fallAngle = 0.0f;
+
+                    // b—…‚Ìis•ûŒü‚Ö’e‚­
+                    target.dir = shell.dir;
+                }
+                else
+                {
+                    target.isDead = true;
+                }
             }
         }
     }
@@ -413,20 +456,21 @@ void Kuribo::Update(float cameraX)
             if (enemy1.isSquashed || enemy2.isSquashed)
                 continue;
 
+            if (enemy1.isFalling || enemy2.isFalling)
+                continue;
+
             if (!enemy1.isActive || !enemy2.isActive)
                 continue;
 
-            // ƒNƒŠƒ{[“¯m‚¾‚¯‚ğ”»’è
+            // ƒNƒŠƒ{[“¯m‚¾‚¯”»’è
             if (enemy1.type != 88 || enemy2.type != 88)
                 continue;
 
-            // “G1‚Ì“–‚½‚è”»’è
             float e1Left = enemy1.x + 4.0f;
             float e1Right = enemy1.x + ENEMY_WIDTH - 4.0f;
             float e1Top = enemy1.y + 4.0f;
             float e1Bottom = enemy1.y + enemy1.height - 4.0f;
 
-            // “G2‚Ì“–‚½‚è”»’è
             float e2Left = enemy2.x + 4.0f;
             float e2Right = enemy2.x + ENEMY_WIDTH - 4.0f;
             float e2Top = enemy2.y + 4.0f;
@@ -479,6 +523,27 @@ void Kuribo::Draw(float cameraX)
         if (screenX < -32 || screenX > 1024)
             continue;
 
+        // b—…‚É“–‚½‚Á‚Ä—‰º’†‚ÌƒNƒŠƒ{[
+        if (data.isFalling)
+        {
+            int animIndex = (GetNowCount() / 300) % 2;
+            int handle = kuriboHandles[animIndex];
+
+            if (handle != -1)
+            {
+                DrawRotaGraph(
+                    screenX + 16,
+                    screenY + 16,
+                    1.0,
+                    data.fallAngle,
+                    handle,
+                    TRUE
+                );
+            }
+
+            continue;
+        }
+
         // ƒmƒRƒmƒR‚Ìb—…
         if (data.type == 55 && data.shellState != 0)
         {
@@ -486,12 +551,10 @@ void Kuribo::Draw(float cameraX)
 
             if (data.shellState == 1)
             {
-                // ’â~’†‚Ìb—…
                 handle = nokonokoShellHandles[1];
             }
             else if (data.shellState == 2)
             {
-                // “]‚ª‚éb—…
                 handle = nokonokoShellHandles[0];
             }
 
@@ -533,7 +596,6 @@ void Kuribo::Draw(float cameraX)
         }
         else if (data.dir == -1)
         {
-            // ¶Œü‚«
             DrawGraph(
                 screenX,
                 screenY,
@@ -543,7 +605,6 @@ void Kuribo::Draw(float cameraX)
         }
         else
         {
-            // ‰EŒü‚«
             DrawTurnGraph(
                 screenX,
                 screenY,
@@ -553,7 +614,7 @@ void Kuribo::Draw(float cameraX)
         }
     }
 }
-
+ 
 // ‰ğ•úˆ—
 void Kuribo::Clear()
 {
@@ -589,7 +650,7 @@ void Kuribo::Clear()
 }
 
 // ƒvƒŒƒCƒ„[‚Æ‚Ì“–‚½‚è”»’è
-// –ß‚è’lF0=ÚG‚È‚µA1=“¥‚ñ‚¾A2=ƒ_ƒ[ƒW
+// –ß‚è’lF0=ÚG‚È‚µA1=“¥‚ñ‚¾Eb—…‚ğR‚Á‚½A2=ƒ_ƒ[ƒW
 int Kuribo::CheckPlayerCollision(
     float playerX,
     float playerY,
@@ -601,7 +662,8 @@ int Kuribo::CheckPlayerCollision(
     {
         if (data.isDead ||
             !data.isActive ||
-            data.isSquashed)
+            data.isSquashed ||
+            data.isFalling)
             continue;
 
         // “G‚Ì“–‚½‚è”»’è
@@ -622,7 +684,7 @@ int Kuribo::CheckPlayerCollision(
             pTop < eBottom &&
             pBottom > eTop)
         {
-            // “¥‚İ‚Â‚¯”»’è
+            // ã‚©‚ç“¥‚ñ‚¾‚©”»’è
             bool stomp =
                 playerVy > 0.0f &&
                 (pBottom - playerVy) <=
@@ -641,6 +703,7 @@ int Kuribo::CheckPlayerCollision(
                     return 1;
                 }
 
+                // ‰¡‚©‚çÚG
                 return 2;
             }
 
@@ -667,14 +730,25 @@ int Kuribo::CheckPlayerCollision(
                 {
                     if (stomp)
                     {
-                        // ã‚©‚ç“¥‚ñ‚¾ê‡‚Í’â~ó‘Ô‚ğˆÛ
+                        // ƒ}ƒŠƒI‚ªb—…‚Ì‰E‘¤‚È‚ç‰EA
+                        // ¶‘¤‚È‚ç¶‚É“]‚ª‚·
+                        float playerCenter =
+                            playerX + playerW * 0.5f;
+
+                        float shellCenter =
+                            data.x + 16.0f;
+
+                        data.dir =
+                            (playerCenter >= shellCenter) ? 1 : -1;
+
+                        data.shellState = 2;
                         data.shellStartTime = GetNowCount();
 
                         playerVy = -8.0f;
                     }
                     else
                     {
-                        // ‰¡‚©‚çG‚ê‚½ê‡‚ÍR‚é
+                        // ‰¡‚©‚çG‚ê‚½ê‡‚Í”½‘Î•ûŒü‚ÖR‚é
                         data.shellState = 2;
 
                         data.dir =
@@ -685,7 +759,7 @@ int Kuribo::CheckPlayerCollision(
                     return 1;
                 }
 
-                // “]‚ª‚éb—…‚ğ“¥‚Ş
+                // “]‚ª‚éb—…‚ğã‚©‚ç“¥‚Ş‚Æ’â~
                 if (data.shellState == 2 && stomp)
                 {
                     data.shellState = 1;
