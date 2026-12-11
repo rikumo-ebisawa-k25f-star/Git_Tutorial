@@ -1,4 +1,3 @@
-
 #include "DxLib.h"
 #include "InGameScene.h"
 
@@ -19,6 +18,9 @@ static Kuribo s_kuribo;
 
 // 追加：マリオの死亡状態
 static bool s_isMarioDead = false;
+
+// 追加：マリオの無敵時間終了時刻
+static int s_marioInvincibleEndTime = 0;
 
 static void CheckCollision();
 
@@ -52,6 +54,9 @@ bool InitInGameScene()
 
     // 追加：死亡状態を初期化
     s_isMarioDead = false;
+
+    // 追加：無敵時間を初期化
+    s_marioInvincibleEndTime = 0;
 
     s_mushroomHandle = LoadGraph("assets/assets/Images/Item/mushroom.png");
     LoadDivGraph("assets/assets/Images/Item/flower.png", 4, 4, 1, 32, 32, s_flowerHandle);  // ← フラワーの画像格納場所
@@ -163,16 +168,42 @@ void UpdateInGameScene()
         // 奈落に落ちた場合、または死亡後に落下した場合はリスポーン
         if (s_pMario->GetY() > 600)
         {
-            s_pMario->SetPos(
-                100.0f,
-                100.0f);
+            // リスポーン地点
+            float respawnX = 100.0f;
+            float respawnY = 100.0f;
+
+            // リスポーン地点の地面を探す
+            int chipX = (int)(respawnX / StageData::CHIP_SIZE);
+
+            int leftX = (int)((respawnX - 12.0f) / StageData::CHIP_SIZE);
+            int rightX = (int)((respawnX + 12.0f) / StageData::CHIP_SIZE);
+
+            for (int y = (int)(respawnY / StageData::CHIP_SIZE); y < 100; y++)
+            {
+                if (s_stage.IsSolidBlock(leftX, y) ||
+                    s_stage.IsSolidBlock(chipX, y) ||
+                    s_stage.IsSolidBlock(rightX, y))
+                {
+                    respawnY = (float)(y * StageData::CHIP_SIZE);
+                    break;
+                }
+            }
+
+            // マリオを地面にリスポーン
+            s_pMario->SetPos(respawnX, respawnY);
 
             s_pMario->SetVX(0.0f);
             s_pMario->SetVY(0.0f);
-            s_pMario->SetGround(false);
+            s_pMario->SetGround(true);
+
+            // 敵も初期状態に戻す
+            s_kuribo.ResetEnemies();
 
             // 死亡状態を解除
             s_isMarioDead = false;
+
+            // 無敵時間をリセット
+            s_marioInvincibleEndTime = 0;
 
             // カメラを初期位置に戻す
             s_cameraX = 0;
@@ -464,11 +495,17 @@ static void CheckCollision()
 
     float playerVy = s_pMario->GetVY();
 
+    // マリオの状態に合わせて当たり判定の高さを変更
+    int playerHeight = s_pMario->GetHeight();
+
+    float playerTop =
+        s_pMario->GetY() - playerHeight;
+
     int collision = s_kuribo.CheckPlayerCollision(
         s_pMario->GetX() - 16.0f,
-        s_pMario->GetY() - 32.0f,
+        playerTop,
         32,
-        32,
+        playerHeight,
         playerVy
     );
 
@@ -480,15 +517,50 @@ static void CheckCollision()
     // 横から敵に接触
     else if (collision == 2)
     {
-        // 死亡状態にする
-        s_isMarioDead = true;
+        // 無敵時間中はダメージを受けない
+        if (GetNowCount() >= s_marioInvincibleEndTime)
+        {
+            // ファイアマリオならスーパーマリオに戻る
+            if (s_pMario->marioState == Mario::FIRE_MARIO)
+            {
+                s_pMario->SetMarioState(Mario::SUPER_MARIO);
 
-        // 上方向に跳ねる
-        s_pMario->SetVY(-8.0f);
+                // 1.5秒間無敵にする
+                s_marioInvincibleEndTime = GetNowCount() + 1500;
 
-        // 横方向の移動を止める
-        s_pMario->SetVX(0.0f);
+                // ダメージ時に少し跳ねる
+                s_pMario->SetVY(-6.0f);
+                s_pMario->SetVX(0.0f);
+                s_pMario->SetGround(false);
+            }
+            // スーパーマリオならチビマリオに戻る
+            else if (s_pMario->marioState == Mario::SUPER_MARIO)
+            {
+                s_pMario->SetMarioState(Mario::SMALL_MARIO);
+
+                // 1.5秒間無敵にする
+                s_marioInvincibleEndTime = GetNowCount() + 1500;
+
+                // ダメージ時に少し跳ねる
+                s_pMario->SetVY(-6.0f);
+                s_pMario->SetVX(0.0f);
+                s_pMario->SetGround(false);
+            }
+            // チビマリオなら死亡
+            else
+            {
+                // 死亡状態にする
+                s_isMarioDead = true;
+
+                // 上方向に跳ねる
+                s_pMario->SetVY(-8.0f);
+
+                // 横方向の移動を止める
+                s_pMario->SetVX(0.0f);
+            }
+        }
     }
+
     float marioLeft = s_pMario->GetX() - 16.0f;
     float marioRight = s_pMario->GetX() + 16.0f;
     float marioTop = s_pMario->GetY() - s_pMario->GetHeight();
@@ -577,4 +649,7 @@ void FinalizeInGameScene()
 
     // 追加：死亡状態をリセット
     s_isMarioDead = false;
+
+    // 追加：無敵時間をリセット
+    s_marioInvincibleEndTime = 0;
 }

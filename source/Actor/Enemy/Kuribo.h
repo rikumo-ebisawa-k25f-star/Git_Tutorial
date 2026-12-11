@@ -5,6 +5,8 @@ struct EnemyData
 {
     float x;
     float y;
+    float startX;  // 初期位置X
+    float startY;  // 初期位置Y
     float vy;
     int height;
     int normalHeight; // 通常時の高さ
@@ -31,6 +33,9 @@ public:
     void Update(float cameraX);
     void Draw(float cameraX);
     void Clear();
+
+    // 敵を初期状態に戻す
+    void ResetEnemies();
 
     // プレイヤーとの当たり判定
     // 戻り値: 0=接触なし, 1=敵を踏んだ, 2=プレイヤーがダメージを受けた
