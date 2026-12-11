@@ -13,6 +13,7 @@
 static int s_cameraX = 0;
 static std::vector<Item> s_items;
 static int s_mushroomHandle = -1;
+static int s_1upHandle = -1; 
 static int s_flowerHandle[4] = { -1, -1, -1, -1 };
 static int s_starHandle = -1;
 static int s_coinHandles[4] = { -1, -1, -1, -1 };
@@ -184,8 +185,8 @@ static void UpdateSoundSequence()
     }
 }
 
-// ここを自分の BlockData.csv の土管の列番号（0始まり）に合わせて調整！
-static const int ENTRANCE_PIPE_MIN_X = 59; // 4つ目の土管の左端（Excelの60列目）
+
+static const int ENTRANCE_PIPE_MIN_X = 59; // 4つ目の土管の左端（
 static const int ENTRANCE_PIPE_MAX_X = 60;
 static const int EXIT_PIPE_X = 169;        // 地上へ戻る出口土管の列
 
@@ -202,6 +203,10 @@ static ItemType GetItemTypeFromBlock(int chipX, int chipY)
     if (chipX == 23 && chipY == 10)
     {
         return ItemType::Mushroom;
+    }
+    if (chipX == 66 && chipY == 9)
+    {
+        return ItemType::OneUp;
     }
     if (chipX == 80 && chipY == 10)
     {
@@ -330,6 +335,7 @@ bool InitInGameScene()
     LoadSE();
 
     s_mushroomHandle = LoadGraph("assets/assets/Images/Item/mushroom.png");
+    s_1upHandle = LoadGraph("assets/assets/Images/Item/1up_mushroom.png");
     LoadDivGraph("assets/assets/Images/Item/flower.png", 4, 4, 1, 32, 32, s_flowerHandle);
     s_starHandle = LoadGraph("assets/assets/Images/Item/star.png");
     LoadDivGraph("assets/assets/Images/Item/coin.png", 4, 4, 1, 32, 32, s_coinHandles);
@@ -885,6 +891,9 @@ static void CheckCollision()
                     handle = s_flowerHandle[0];
                     break;
 
+                case ItemType::OneUp:
+                    handle = s_1upHandle;
+                    break;
                 case ItemType::star:
                     handle = s_starHandle;
                     break;
@@ -935,6 +944,37 @@ static void CheckCollision()
                     PlaySE(SE_BLOCK);
                 }
             }
+        }
+        // -----------------------------------
+        // 隠しブロック判定（上昇中に下から叩いたときだけ反応）
+        // -----------------------------------
+        int leftBlockID = s_stage.GetBlockChip(leftHeadX, headY);
+        int rightBlockID = s_stage.GetBlockChip(rightHeadX, headY);
+
+        if (leftBlockID == 39 || rightBlockID == 39)
+        {
+            int targetChipX = (leftBlockID == 39) ? leftHeadX : rightHeadX;
+
+            // マリオの頭を止めてブロックの下に押し出す
+            s_pMario->SetVY(0.0f);
+            s_pMario->SetPos(
+                s_pMario->GetX(),
+                (float)((headY + 1) * StageData::CHIP_SIZE + s_pMario->GetHeight())
+            );
+
+            // 空ブロック（ID: 38）に変えて実体化＆揺らす！
+            s_stage.ChangeBlock(targetChipX, headY + 1, 38);
+            s_stage.StartBounce(targetChipX, headY + 1);
+
+            // 音と1UPキノコを出す
+            PlaySE(SE_BLOCK);
+            PlaySE(SE_ITEMAPPEARANCE);
+
+            float spawnX = (float)(targetChipX * StageData::CHIP_SIZE);
+            float spawnY = (float)((headY - 1) * StageData::CHIP_SIZE);
+
+            // GetItemTypeFromBlockを通さず直接1UPを出す！
+            s_items.emplace_back(ItemType::OneUp, spawnX, spawnY, s_1upHandle);
         }
     }
 
@@ -1108,7 +1148,10 @@ static void CheckCollision()
                     PlaySE(SE_POWERUP);
                 }
                 break;
-
+            case ItemType::OneUp:
+                // 1UP音を鳴らす（残機変数がある場合はここで +1 する）
+                PlaySE(SE_1UP);
+                break;
             case ItemType::Flower:
                 // ファイアマリオ化などの処理
                 s_pMario->SetMarioState(Mario::FIRE_MARIO);
@@ -1137,6 +1180,11 @@ static void CheckCollision()
 
 void FinalizeInGameScene()
 {
+    if (s_1upHandle != -1)
+    {
+        DeleteGraph(s_1upHandle);
+        s_1upHandle = -1;
+    }
     // BGMを停止して解放
     if (s_bgmHandle != -1)
     {

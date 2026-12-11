@@ -189,6 +189,7 @@ void StageData::DrawMap(int cameraX, int screenWidth) const
                 int drawX = x * CHIP_SIZE - cameraX;
                 int drawY = (y - 1) * CHIP_SIZE;
                 DrawGraph(drawX, drawY, m_chipHandles[24], TRUE);
+
             }
         }
     }
@@ -208,7 +209,7 @@ void StageData::DrawMap(int cameraX, int screenWidth) const
             }
 
             int blockType = m_blockData[y][x];
-            if (blockType == 0) continue;
+            if (blockType == 0 || blockType == 39) continue;
 
             int bounceOffsetY = 0;
             for (const auto& b : m_bounceBlocks) {
@@ -259,7 +260,7 @@ bool StageData::IsSolidBlock(int chipX, int chipY) const
     int id = m_blockData[targetY][chipX];
 
     // 0（空気）や、ゴールポール（21, 22）など「すり抜けるもの」以外は壁（true）とする
-    if (id == 0 || id == 21 || id == 22)
+    if (id == 0 || id == 21 || id == 22||id==39)
     {
         return false;
     }

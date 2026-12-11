@@ -16,9 +16,9 @@ Item::Item(ItemType itemType, float startX, float startY, int handle)
     // キノコ系なら最初から右へ移動させる
     if (type == ItemType::Mushroom || type == ItemType::OneUp)
     {
-        vx = 40.0f; // 1秒間に100ピクセル右へ移動（速度はお好みで調整）
+        vx = 40.0f; // 1秒間に100ピクセル右へ移動
     }
-
+    
     if (type == ItemType::Coin)
     {
         vy = -6.0f; // マイナスなので上に向かって飛び出す！
