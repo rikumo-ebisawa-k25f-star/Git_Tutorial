@@ -92,7 +92,8 @@ bool StageData::LoadMapImages()
     m_chipHandles[24] = LoadGraph("assets/assets/Images/sora.png");              // 空
               // 城
     m_chipHandles[41] = LoadGraph("assets/assets/Images/cloud1.png");            // 雲
-    m_chipHandles[40] = LoadGraph("assets/assets/Images/siro1.png");
+  
+
     // --- ブロック・土管 ---
     m_chipHandles[6] = LoadGraph("assets/assets/Images/dokan_left_down.png");   // 土管下側左
     m_chipHandles[7] = LoadGraph("assets/assets/Images/dokan_left_up.png");     // 土管上側左
@@ -104,7 +105,10 @@ bool StageData::LoadMapImages()
     m_chipHandles[36] = LoadGraph("assets/assets/Images/Block/kai_block.png");   // 階段
     LoadDivGraph("assets/assets/Images/Block/hatena.png", 4, 4, 1, CHIP_SIZE, CHIP_SIZE, m_hatenaHandles.data());//ハテナブロック
     m_chipHandles[38] = LoadGraph("assets/assets/Images/Block/kara_block.png"); // ★空ブロック（ID: 38）
+    m_chipHandles[40] = LoadGraph("assets/assets/Images/siro1.png");
+
     return true;
+
 }
 
 void StageData::UnloadMapImages()
@@ -163,35 +167,43 @@ void StageData::UpdateMap()
 
 void StageData::DrawMap(int cameraX, int screenWidth) const
 {
-    // 画面に映るX座標の範囲だけを計算してループ回数を削減
-   
-    int startX = (std::max)(0, cameraX / CHIP_SIZE);
+    int startX = (std::max)(0, cameraX / CHIP_SIZE - 5);
     int endX = (std::min)(MAP_WIDTH - 1, (cameraX + screenWidth) / CHIP_SIZE);
-    const unsigned int skyColor = GetColor(107, 136, 255);
     const unsigned int hatenaFallbackColor = GetColor(255, 255, 0);
     const unsigned int blockFallbackColor = GetColor(0, 200, 0);
 
+    // 1パス目：まず「空（24番）」を全マスに敷き詰める（sora.png の色をそのまま使う）
     for (int y = 0; y < MAP_HEIGHT; ++y)
     {
         for (int x = startX; x <= endX; ++x)
         {
             int drawX = x * CHIP_SIZE - cameraX;
             int drawY = (y - 1) * CHIP_SIZE;
-            // 1. 背景レイヤーを描画
+
+            if (m_chipHandles[24] != -1)
+            {
+                DrawGraph(drawX, drawY, m_chipHandles[24], TRUE);
+            }
+        }
+    }
+
+    // 2パス目：空（24番）以外の背景（雲・山・ポール・お城）とブロックを上から描く
+    for (int y = 0; y < MAP_HEIGHT; ++y)
+    {
+        for (int x = startX; x <= endX; ++x)
+        {
+            int drawX = x * CHIP_SIZE - cameraX;
+            int drawY = (y - 1) * CHIP_SIZE;
+
             int bgType = m_bgData[y][x];
-            if (bgType >= 0 && bgType < MAX_CHIP_TYPES && m_chipHandles[bgType] != -1)
+            if (bgType != 24 && bgType > 0 && bgType < MAX_CHIP_TYPES && m_chipHandles[bgType] != -1)
             {
                 DrawGraph(drawX, drawY, m_chipHandles[bgType], TRUE);
             }
-           /* else
-            {
-                DrawBox(drawX, drawY, drawX + CHIP_SIZE, drawY + CHIP_SIZE, skyColor, TRUE);
-            }*/
 
             int blockType = m_blockData[y][x];
             if (blockType == 0) continue;
 
-            // 揺れアニメーション中のブロックならY座標を上にズラす
             int bounceOffsetY = 0;
             for (const auto& b : m_bounceBlocks) {
                 if (b.chipX == x && b.chipY == y) {
@@ -201,7 +213,6 @@ void StageData::DrawMap(int cameraX, int screenWidth) const
             }
             int blockDrawY = drawY + bounceOffsetY;
 
-            // ハテナブロックの描画（drawY の代わりに blockDrawY を使う）
             if (blockType == 37)
             {
                 if (m_hatenaHandles[m_animFrame] != -1)
@@ -223,9 +234,7 @@ void StageData::DrawMap(int cameraX, int screenWidth) const
             }
         }
     }
-    
 }
-
 int StageData::GetBlockChip(int x, int y) const
 {
     int targetY = y + 1;
