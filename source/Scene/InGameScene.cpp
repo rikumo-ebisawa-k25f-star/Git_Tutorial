@@ -187,7 +187,7 @@ static void UpdateSoundSequence()
 }
 
 
-static const int ENTRANCE_PIPE_MIN_X = 59; // 4つ目の土管の左端（
+static const int ENTRANCE_PIPE_MIN_X = 59; // 4つ目の土管の左端
 static const int ENTRANCE_PIPE_MAX_X = 60;
 static const int EXIT_PIPE_X = 169;        // 地上へ戻る出口土管の列
 
@@ -305,10 +305,10 @@ bool InitInGameScene()
     s_isUnderground = false;
     s_stage.SetUnderground(false);
     s_starInvincibleEndTime = 0;
-    // 追加：死亡状態を初期化
+    // 死亡状態を初期化
     s_isMarioDead = false;
 
-    // 追加：無敵時間を初期化
+    // 無敵時間を初期化
     s_marioInvincibleEndTime = 0;
 
     // ゴール・死亡音の状態を初期化
@@ -443,7 +443,7 @@ void UpdateInGameScene()
             int footY = (int)((s_pMario->GetY() + 2) / StageData::CHIP_SIZE);
             bool onGround = s_stage.IsSolidBlock(centerX, footY);
 
-            // 【ステップ1】まだ地面に着いていない → ポールを滑り降りる
+            // まだ地面に着いていない → ポールを滑り降りる
             if (!onGround)
             {
                 s_pMario->SetVX(0.0f);
@@ -451,21 +451,21 @@ void UpdateInGameScene()
                 s_pMario->SetPos(s_pMario->GetX(), s_pMario->GetY() + 3.0f);
                 s_goalTimer = 1;
             }
-            // 【ステップ2】地面に着地した！
+            // 地面に着地した！
             else
             {
                 s_pMario->SetPos(s_pMario->GetX(), (float)(footY * StageData::CHIP_SIZE));
                 s_pMario->SetVY(0.0f);
                 s_pMario->SetGround(true);
 
-                // 着地してから0.5秒（30フレーム）後から、お城に向かって自動で右へ歩く
+                // 着地してから0.5秒後から、お城に向かって自動で右へ歩く
                 if (s_goalTimer >= 30 && s_goalTimer < 110)
                 {
                     float walkSpeed = 2.0f;
                     s_pMario->SetVX(walkSpeed);
                     s_pMario->SetPos(s_pMario->GetX() + walkSpeed, s_pMario->GetY());
                 }
-                // 【ステップ3】お城の入り口に到着
+                //お城の入り口に到着
                 else if (s_goalTimer >= 110)
                 {
                     s_pMario->SetVX(0.0f);
@@ -635,7 +635,7 @@ void UpdateInGameScene()
             }
             else
             {
-                // ★ここ（リスポーン確定時）にブロックとアイテムのリセットを入れる！
+                
                 s_isUnderground = false;
                 s_stage.SetUnderground(false);
                 s_stage.LoadBgCSV("assets/assets/Data/BackGroundData (1).csv");

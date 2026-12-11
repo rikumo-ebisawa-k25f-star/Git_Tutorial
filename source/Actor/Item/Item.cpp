@@ -119,7 +119,7 @@ void Item::Update(float delta_time, const StageData& stage)
             vy = 0.0f;
             if (type == ItemType::star)
             {
-                vy = -350.0f; // ★スターは地面に着いたら上へ大きくバウンド！
+                vy = -350.0f; // スターは地面に着いたら上へ大きくバウンド
             }
             else
             {

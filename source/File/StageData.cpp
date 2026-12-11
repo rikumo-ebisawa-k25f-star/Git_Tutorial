@@ -179,7 +179,7 @@ void StageData::DrawMap(int cameraX, int screenWidth) const
     const unsigned int hatenaFallbackColor = GetColor(255, 255, 0);
     const unsigned int blockFallbackColor = GetColor(0, 200, 0);
 
-    // 1パス目：まず「空（24番）」を全マスに敷き詰める（sora.png の色をそのまま使う）
+    //まず「空（24番）」を全マスに敷き詰める
     if (!m_isUnderground && m_chipHandles[24] != -1)
     {
         for (int y = 0; y < MAP_HEIGHT; ++y)
@@ -194,7 +194,7 @@ void StageData::DrawMap(int cameraX, int screenWidth) const
         }
     }
 
-    // 2パス目：空（24番）以外の背景（雲・山・ポール・お城）とブロックを上から描く
+    // 空（24番）以外の背景（雲・山・ポール・お城）とブロックを上から描く
     for (int y = 0; y < MAP_HEIGHT; ++y)
     {
         for (int x = startX; x <= endX; ++x)
@@ -259,7 +259,7 @@ bool StageData::IsSolidBlock(int chipX, int chipY) const
 
     int id = m_blockData[targetY][chipX];
 
-    // 0（空気）や、ゴールポール（21, 22）など「すり抜けるもの」以外は壁（true）とする
+    // 0（空気）や、ゴールポール（21, 22）など「すり抜けるもの」以外は壁とする
     if (id == 0 || id == 21 || id == 22||id==39)
     {
         return false;
@@ -274,12 +274,12 @@ void StageData::BreakBlock(int chipX, int chipY)
 
     if (m_blockData[targetY][chipX] == 33) // レンガブロックなら
     {
-        m_blockData[targetY][chipX] = 0;   // 0（空気）にして消す
+        m_blockData[targetY][chipX] = 0;   // 0にして消す
     }
 }
 void StageData::ChangeBlock(int chipX, int chipY, int newBlockID)
 {
-    // 範囲外アクセス防止（BreakBlockと同じチェック）
+    // 範囲外アクセス防止
     if (chipY < 0 || chipY >= MAP_HEIGHT || chipX < 0 || chipX >= MAP_WIDTH)
     {
         return;

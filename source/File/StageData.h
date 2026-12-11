@@ -60,5 +60,5 @@ private:
         float offsetY;   // 上にズレる量（0 → -8px → 0 と戻る）
         float timer;     // アニメーション経過時間
     };
-    std::vector<BounceBlock> m_bounceBlocks; // ③ これを追加
+    std::vector<BounceBlock> m_bounceBlocks; 
 };
