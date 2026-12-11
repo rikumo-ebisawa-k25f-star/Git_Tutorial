@@ -5,6 +5,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <cmath>
 
 Kuribo::Kuribo() : chipSize(0.0f)
 {
@@ -560,9 +561,26 @@ void Kuribo::Draw(float cameraX)
 
             if (handle != -1)
             {
-                DrawGraph(
-                    screenX,
-                    screenY - 8,
+                double angle = 0.0;
+
+                // ’âŽ~’†‚Ìb—…‚Í3•bŒo‰ßŒã‚©‚ç2•bŠÔ‚®‚ç‚®‚ç—h‚ê‚é
+                if (data.shellState == 1)
+                {
+                    int elapsed =
+                        GetNowCount() - data.shellStartTime;
+
+                    if (elapsed >= 3000 && elapsed < 5000)
+                    {
+                        angle =
+                            sin((elapsed - 3000) * 0.035) * 0.18;
+                    }
+                }
+
+                DrawRotaGraph(
+                    screenX + 16,
+                    screenY + 8,
+                    1.0,
+                    angle,
                     handle,
                     TRUE
                 );
@@ -614,7 +632,7 @@ void Kuribo::Draw(float cameraX)
         }
     }
 }
- 
+
 // ‰ð•úˆ—
 void Kuribo::Clear()
 {
@@ -758,7 +776,7 @@ int Kuribo::CheckPlayerCollision(
 
                     return 1;
                 }
-
+                
                 // “]‚ª‚éb—…‚ðã‚©‚ç“¥‚Þ‚Æ’âŽ~
                 if (data.shellState == 2 && stomp)
                 {
