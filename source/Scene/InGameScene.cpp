@@ -17,6 +17,7 @@ static int s_flowerHandle[4] = { -1, -1, -1, -1 };
 static int s_starHandle = -1;
 static int s_coinHandles[4] = { -1, -1, -1, -1 };
 static bool s_prevKeyK = false;
+static bool s_prevKeySpace = false;
 static StageData s_stage;
 static Mario* s_pMario = nullptr;
 static Kuribo s_kuribo;
@@ -26,6 +27,16 @@ static bool s_isUnderground = false;
 
 // BGM
 static int s_bgmHandle = -1;
+
+// ゴール時の音の進行状態
+static int s_goalSoundStep = 0;
+
+// 死亡時の音の進行状態
+// 0: 未開始
+// 1: SE_TOUCH再生中
+// 2: SE_GAMEOVER再生中
+// 3: 再生終了
+static int s_deathSoundStep = 0;
 
 // 効果音
 enum SoundID
@@ -106,6 +117,70 @@ static void PlaySE(SoundID id)
     if (s_seHandles[id] != -1)
     {
         PlaySoundMem(s_seHandles[id], DX_PLAYTYPE_BACK);
+    }
+}
+
+// BGMを停止
+static void StopBGM()
+{
+    if (s_bgmHandle != -1 &&
+        CheckSoundMem(s_bgmHandle) != 0)
+    {
+        StopSoundMem(s_bgmHandle);
+    }
+}
+
+// BGMを再生
+static void PlayBGM()
+{
+    if (s_bgmHandle != -1 &&
+        CheckSoundMem(s_bgmHandle) == 0)
+    {
+        PlaySoundMem(s_bgmHandle, DX_PLAYTYPE_LOOP);
+    }
+}
+
+// 死亡時の音を開始
+static void StartDeathSound()
+{
+    StopBGM();
+
+    s_deathSoundStep = 1;
+
+    PlaySE(SE_TOUCH);
+}
+
+// 音の再生状態を更新
+static void UpdateSoundSequence()
+{
+    // ゴール時の音
+    if (s_goalSoundStep == 1)
+    {
+        if (s_seHandles[SE_POLETOUCH] == -1 ||
+            CheckSoundMem(s_seHandles[SE_POLETOUCH]) == 0)
+        {
+            PlaySE(SE_GOAL);
+            s_goalSoundStep = 2;
+        }
+    }
+
+    // 死亡時の音
+    if (s_deathSoundStep == 1)
+    {
+        if (s_seHandles[SE_TOUCH] == -1 ||
+            CheckSoundMem(s_seHandles[SE_TOUCH]) == 0)
+        {
+            PlaySE(SE_GAMEOVER);
+            s_deathSoundStep = 2;
+        }
+    }
+    else if (s_deathSoundStep == 2)
+    {
+        if (s_seHandles[SE_GAMEOVER] == -1 ||
+            CheckSoundMem(s_seHandles[SE_GAMEOVER]) == 0)
+        {
+            s_deathSoundStep = 3;
+        }
     }
 }
 
@@ -230,6 +305,13 @@ bool InitInGameScene()
     // 追加：無敵時間を初期化
     s_marioInvincibleEndTime = 0;
 
+    // ゴール・死亡音の状態を初期化
+    s_goalSoundStep = 0;
+    s_deathSoundStep = 0;
+
+    // SPACEキーの入力状態を初期化
+    s_prevKeySpace = false;
+
     // BGMを読み込む
     if (s_bgmHandle == -1)
     {
@@ -291,6 +373,14 @@ bool InitInGameScene()
 void UpdateInGameScene()
 {
     s_stage.UpdateMap();
+
+    // ゴール・死亡時の音の順番を更新
+    UpdateSoundSequence();
+
+    // SPACEキーが新しく押されたか判定
+    bool currentKeySpace = (CheckHitKey(KEY_INPUT_SPACE) != 0);
+    bool spacePressed = currentKeySpace && !s_prevKeySpace;
+    s_prevKeySpace = currentKeySpace;
 
     static int s_coinAnimTimer = 0;
     s_coinAnimTimer++;
@@ -364,11 +454,30 @@ void UpdateInGameScene()
                 {
                     s_pMario->SetVX(0.0f);
 
+                    // ゴール演出が終わったらSPACEキー入力を待つ
                     if (s_goalTimer >= 280)
                     {
-                        InitInGameScene();
-                        s_isGoal = false;
-                        s_goalTimer = 0;
+                        if (spacePressed)
+                        {
+                            // クリア音を停止
+                            if (s_seHandles[SE_GOAL] != -1 &&
+                                CheckSoundMem(s_seHandles[SE_GOAL]) != 0)
+                            {
+                                StopSoundMem(s_seHandles[SE_GOAL]);
+                            }
+
+                            // ポールタッチ音も停止
+                            if (s_seHandles[SE_POLETOUCH] != -1 &&
+                                CheckSoundMem(s_seHandles[SE_POLETOUCH]) != 0)
+                            {
+                                StopSoundMem(s_seHandles[SE_POLETOUCH]);
+                            }
+
+                            // リスポーン
+                            InitInGameScene();
+                            s_isGoal = false;
+                            s_goalTimer = 0;
+                        }
                     }
                 }
             }
@@ -394,8 +503,14 @@ void UpdateInGameScene()
                 s_pMario->SetVX(0.0f);
                 s_pMario->SetVY(0.0f);
 
-                // ゴール音
-                PlaySE(SE_GOAL);
+                // BGMを停止
+                StopBGM();
+
+                // ポールタッチ音を再生
+                PlaySE(SE_POLETOUCH);
+
+                // 次の音を待つ
+                s_goalSoundStep = 1;
             }
         }
         // 3. 死亡演出中
@@ -493,19 +608,18 @@ void UpdateInGameScene()
             {
                 s_isMarioDead = true;
 
-                // 死亡音を再生
-                PlaySE(SE_DEATH);
+                // 死亡時の音を開始
+                StartDeathSound();
             }
 
-            // デス音が再生中ならリスポーンしない
-            if (s_seHandles[SE_DEATH] != -1 &&
-                CheckSoundMem(s_seHandles[SE_DEATH]) != 0)
+            // ゲームオーバー音が終わるまでリスポーンしない
+            if (s_deathSoundStep < 3)
             {
                 // 音が終わるまで待つ
             }
             else
             {
-                // デス音が終わったらリスポーン
+                // ゲームオーバー音が終わったらリスポーン
                 float respawnX = 100.0f;
                 float respawnY = 100.0f;
 
@@ -545,6 +659,12 @@ void UpdateInGameScene()
 
                 // 無敵時間をリセット
                 s_marioInvincibleEndTime = 0;
+
+                // 死亡音の状態をリセット
+                s_deathSoundStep = 0;
+
+                // BGMを再開
+                PlayBGM();
 
                 // カメラを初期位置に戻す
                 s_cameraX = 0;
@@ -928,8 +1048,8 @@ static void CheckCollision()
                 // 死亡状態にする
                 s_isMarioDead = true;
 
-                // 死亡音
-                PlaySE(SE_DEATH);
+                // 死亡時の音を開始
+                StartDeathSound();
 
                 // 上方向に跳ねる
                 s_pMario->SetVY(-8.0f);
@@ -1070,4 +1190,8 @@ void FinalizeInGameScene()
 
     // 無敵時間をリセット
     s_marioInvincibleEndTime = 0;
+
+    // 音の状態をリセット
+    s_goalSoundStep = 0;
+    s_deathSoundStep = 0;
 }
