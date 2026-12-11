@@ -17,6 +17,9 @@ static StageData s_stage;
 static Mario* s_pMario = nullptr;
 static Kuribo s_kuribo;
 
+// 追加：マリオの死亡状態
+static bool s_isMarioDead = false;
+
 static void CheckCollision();
 static ItemType GetItemTypeFromBlock(int chipX, int chipY)
 {
@@ -45,10 +48,15 @@ bool InitInGameScene()
 {
     s_cameraX = 0;
     s_items.clear();
+
+    // 追加：死亡状態を初期化
+    s_isMarioDead = false;
+
     s_mushroomHandle = LoadGraph("assets/assets/Images/Item/mushroom.png");
     s_flowerHandle[0] = LoadDivGraph("assets/assets/Images/Item/flower.png", 4, 4, 1, 32, 32, s_flowerHandle);  // ← フラワーの画像格納場所
     s_starHandle = LoadGraph("assets/assets/Images/Item/star.png");     // ← スターの画像格納場所
-    s_coinHandles[0] =LoadDivGraph("assets/assets/Images/Item/coin.png", 4, 4, 1, 32, 32, s_coinHandles);
+    s_coinHandles[0] = LoadDivGraph("assets/assets/Images/Item/coin.png", 4, 4, 1, 32, 32, s_coinHandles);
+
     if (!s_stage.LoadBgCSV(
         "assets/assets/Data/BackGroundData (1).csv"))
     {
@@ -88,14 +96,16 @@ bool InitInGameScene()
 void UpdateInGameScene()
 {
     s_stage.UpdateMap();
+
     static int s_coinAnimTimer = 0;
     s_coinAnimTimer++;
+
     static int s_flowerAnimTimer = 0;
     s_coinAnimTimer++;
+
     int coinFrame = (s_flowerAnimTimer / 5) % 4;
     int flowerFrame = (s_coinAnimTimer / 25) % 4; // 5フレームごとに 0→1→2→3 をループ
 
-    
     // Kキーの現在の状態を取得（押されていたら true）
     bool currentKeyK = (CheckHitKey(KEY_INPUT_K) != 0);
 
@@ -113,14 +123,13 @@ void UpdateInGameScene()
     for (auto& item : s_items)
     {
         item.Update(1.0f / 60.0f, s_stage);
-       
 
         // コインなら今のコマの画像ハンドルに差し替える
         if (item.GetType() == ItemType::Coin)
         {
             item.SetGraphHandle(s_coinHandles[coinFrame]);
         }
-       
+
         if (item.GetType() == ItemType::Flower)
         {
             item.SetGraphHandle(s_flowerHandle[flowerFrame]);
@@ -129,9 +138,44 @@ void UpdateInGameScene()
 
     if (s_pMario)
     {
-        s_pMario->Update();
+        // マリオが生きている間だけ通常操作と衝突判定を行う
+        if (!s_isMarioDead)
+        {
+            s_pMario->Update();
 
-        CheckCollision();
+            CheckCollision();
+        }
+        else
+        {
+            // 死亡中は操作を受け付けず、上に跳ねてから落下する
+            float deathVy = s_pMario->GetVY();
+
+            deathVy += 0.3f;
+
+            s_pMario->SetVY(deathVy);
+
+            s_pMario->SetPos(
+                s_pMario->GetX(),
+                s_pMario->GetY() + deathVy);
+        }
+
+        // 奈落に落ちた場合、または死亡後に落下した場合はリスポーン
+        if (s_pMario->GetY() > 600)
+        {
+            s_pMario->SetPos(
+                100.0f,
+                100.0f);
+
+            s_pMario->SetVX(0.0f);
+            s_pMario->SetVY(0.0f);
+            s_pMario->SetGround(false);
+
+            // 死亡状態を解除
+            s_isMarioDead = false;
+
+            // カメラを初期位置に戻す
+            s_cameraX = 0;
+        }
 
         // カメラ追従
         s_cameraX =
@@ -155,11 +199,11 @@ void UpdateInGameScene()
     }
 
     s_kuribo.Update((float)s_cameraX);
+
     s_items.erase(
         std::remove_if(s_items.begin(), s_items.end(), [](const Item& item) { return !item.IsAlive(); }),
         s_items.end()
     );
-
 }
 
 //
@@ -187,7 +231,7 @@ void DrawInGameScene()
 }
 
 //
-// 衝突判定
+ // 衝突判定
 //
 
 static void CheckCollision()
@@ -307,10 +351,11 @@ static void CheckCollision()
                 // TODO
                 // コインやキノコ生成
                 // 叩いたブロックのX座標（マス目）を取得
-                    int targetChipX = (leftBlockID == 37) ? leftHeadX : rightHeadX;
-                    s_stage.StartBounce(targetChipX, headY + 1);
+                int targetChipX = (leftBlockID == 37) ? leftHeadX : rightHeadX;
+                s_stage.StartBounce(targetChipX, headY + 1);
+
                 // さっき見つけた関数で、このマス目の中身を判定！
-                ItemType spawnType = GetItemTypeFromBlock(targetChipX, headY+1);
+                ItemType spawnType = GetItemTypeFromBlock(targetChipX, headY + 1);
 
                 // ブロックの1マス上の位置（ピクセル座標）を計算
                 float spawnX = (float)(targetChipX * StageData::CHIP_SIZE);
@@ -326,7 +371,7 @@ static void CheckCollision()
                 case ItemType::Flower:
                     handle = s_flowerHandle[0];   // 用意した画像ハンドル
                     break;
-                case ItemType::star:       
+                case ItemType::star:
                     handle = s_starHandle;     // 用意した画像ハンドル
                     break;
                 case ItemType::Coin:
@@ -430,6 +475,18 @@ static void CheckCollision()
     {
         s_pMario->SetVY(playerVy);
     }
+    // 横から敵に接触
+    else if (collision == 2)
+    {
+        // 死亡状態にする
+        s_isMarioDead = true;
+
+        // 上方向に跳ねる
+        s_pMario->SetVY(-8.0f);
+
+        // 横方向の移動を止める
+        s_pMario->SetVX(0.0f);
+    }
 }
 
 //
@@ -446,6 +503,7 @@ void FinalizeInGameScene()
             s_coinHandles[i] = -1;
         }
     }
+
     for (int i = 0; i < 4; ++i)
     {
         if (s_flowerHandle[i] != -1)
@@ -454,6 +512,7 @@ void FinalizeInGameScene()
             s_flowerHandle[i] = -1;
         }
     }
+
     if (s_pMario)
     {
         delete s_pMario;
@@ -465,7 +524,11 @@ void FinalizeInGameScene()
         DeleteGraph(s_mushroomHandle);
         s_mushroomHandle = -1;
     }
+
     s_items.clear();
 
     s_stage.UnloadMapImages();
+
+    // 追加：死亡状態をリセット
+    s_isMarioDead = false;
 }
