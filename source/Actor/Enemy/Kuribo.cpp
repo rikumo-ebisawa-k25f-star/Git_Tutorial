@@ -303,8 +303,10 @@ void Kuribo::Update(float cameraX)
         // ‰æ–Ê“à‚É“ü‚Á‚½‚ç‹N“®
         if (!data.isActive)
         {
-            if (data.x <= cameraX + SCREEN_WIDTH &&
-                data.x + ENEMY_WIDTH >= cameraX)
+            const float DETECT_MARGIN = 64.0f;
+
+            if (data.x <= cameraX + SCREEN_WIDTH - DETECT_MARGIN &&
+                data.x + ENEMY_WIDTH >= cameraX + DETECT_MARGIN)
             {
                 data.isActive = true;
             }
@@ -728,7 +730,7 @@ void Kuribo::Clear()
     }
 }
 
-// ƒvƒŒƒCƒ„[‚Æ‚Ì“–‚½‚è”»’è
+/// ƒvƒŒƒCƒ„[‚Æ‚Ì“–‚½‚è”»’è
 // –ß‚è’lF0=ÚG‚È‚µA1=“¥‚ñ‚¾Eb—…‚ğR‚Á‚½A2=ƒ_ƒ[ƒW
 int Kuribo::CheckPlayerCollision(
     float playerX,
@@ -737,33 +739,118 @@ int Kuribo::CheckPlayerCollision(
     int playerH,
     float& playerVy)
 {
+    // -----------------------------------
+    // ’â~’†‚Ìb—…‚Æ‚ÌÚG‚ğÅ—Dæ‚Å”»’è
+    // -----------------------------------
+    for (EnemyData& data : enemyDataList)
+    {
+        if (data.isDead ||
+            !data.isActive ||
+            data.isFalling ||
+            data.type != 55 ||
+            data.shellState != 1)
+        {
+            continue;
+        }
+
+        float eLeft = data.x + 4.0f;
+        float eRight = data.x + 28.0f;
+        float eTop = data.y + 4.0f;
+        float eBottom = data.y + data.height;
+
+        float pLeft = playerX + 4.0f;
+        float pRight = playerX + playerW - 4.0f;
+        float pTop = playerY + 4.0f;
+        float pBottom = playerY + playerH;
+
+        if (pLeft < eRight &&
+            pRight > eLeft &&
+            pTop < eBottom &&
+            pBottom > eTop)
+        {
+            bool stomp =
+                playerVy > 0.0f &&
+                (pBottom - playerVy) <=
+                (data.y + data.height * 0.5f);
+
+            // ^ã‚©‚ç“¥‚ñ‚¾ê‡‚Í“]‚ª‚·
+            if (stomp)
+            {
+                float playerCenter =
+                    playerX + playerW * 0.5f;
+
+                float shellCenter =
+                    data.x + 16.0f;
+
+                data.dir =
+                    (playerCenter >= shellCenter) ? 1 : -1;
+
+                data.shellState = 2;
+                data.shellStartTime = GetNowCount();
+
+                playerVy = -8.0f;
+
+                if (seKickHandle != -1)
+                {
+                    PlaySoundMem(
+                        seKickHandle,
+                        DX_PLAYTYPE_BACK
+                    );
+                }
+
+                return 1;
+            }
+
+            // ‰¡‚©‚çG‚ê‚½ê‡‚Íƒ_ƒ[ƒW‚È‚µ
+            // b—…‚ğR‚Á‚Ä“]‚ª‚·
+            data.shellState = 2;
+
+            data.dir =
+                (playerX + playerW * 0.5f <
+                    data.x + 16.0f) ? 1 : -1;
+
+            data.shellStartTime = GetNowCount();
+
+            if (seKickHandle != -1)
+            {
+                PlaySoundMem(
+                    seKickHandle,
+                    DX_PLAYTYPE_BACK
+                );
+            }
+
+            return 1;
+        }
+    }
+
+    // -----------------------------------
+    // ’Êí‚Ì“G‚Æ‚Ì“–‚½‚è”»’è
+    // -----------------------------------
     for (EnemyData& data : enemyDataList)
     {
         if (data.isDead ||
             !data.isActive ||
             data.isSquashed ||
             data.isFalling)
+        {
             continue;
+        }
 
-        // “G‚Ì“–‚½‚è”»’è
         float eLeft = data.x + 4.0f;
         float eRight = data.x + 28.0f;
         float eTop = data.y + 4.0f;
         float eBottom = data.y + data.height;
 
-        // ƒvƒŒƒCƒ„[‚Ì“–‚½‚è”»’è
         float pLeft = playerX + 4.0f;
         float pRight = playerX + playerW - 4.0f;
         float pTop = playerY + 4.0f;
         float pBottom = playerY + playerH;
 
-        // d‚È‚è”»’è
         if (pLeft < eRight &&
             pRight > eLeft &&
             pTop < eBottom &&
             pBottom > eTop)
         {
-            // ã‚©‚ç“¥‚ñ‚¾‚©”»’è
             bool stomp =
                 playerVy > 0.0f &&
                 (pBottom - playerVy) <=
@@ -779,7 +866,6 @@ int Kuribo::CheckPlayerCollision(
 
                     playerVy = -8.0f;
 
-                    // “¥‚İ‚Â‚¯‰¹
                     if (seStepOnHandle != -1)
                     {
                         PlaySoundMem(
@@ -791,7 +877,6 @@ int Kuribo::CheckPlayerCollision(
                     return 1;
                 }
 
-                // ‰¡‚©‚çÚG
                 return 2;
             }
 
@@ -804,13 +889,11 @@ int Kuribo::CheckPlayerCollision(
                     data.shellState = 1;
                     data.shellStartTime = GetNowCount();
 
-                    // ’n–Ê‚ÌˆÊ’u‚ğˆÛ‚µ‚Äb—…‚É‚·‚é
                     data.y += data.normalHeight - 24;
                     data.height = 24;
 
                     playerVy = -8.0f;
 
-                    // “¥‚İ‚Â‚¯‰¹
                     if (seStepOnHandle != -1)
                     {
                         PlaySoundMem(
@@ -822,58 +905,16 @@ int Kuribo::CheckPlayerCollision(
                     return 1;
                 }
 
-                // ’â~’†‚Ìb—…
-                if (data.shellState == 1)
-                {
-                    if (stomp)
-                    {
-                        // ƒ}ƒŠƒI‚ªb—…‚Ì‰E‘¤‚È‚ç‰EA
-                        // ¶‘¤‚È‚ç¶‚É“]‚ª‚·
-                        float playerCenter =
-                            playerX + playerW * 0.5f;
-
-                        float shellCenter =
-                            data.x + 16.0f;
-
-                        data.dir =
-                            (playerCenter >= shellCenter) ? 1 : -1;
-
-                        data.shellState = 2;
-                        data.shellStartTime = GetNowCount();
-
-                        playerVy = -8.0f;
-                    }
-                    else
-                    {
-                        // ‰¡‚©‚çG‚ê‚½ê‡‚Í”½‘Î•ûŒü‚ÖR‚é
-                        data.shellState = 2;
-
-                        data.dir =
-                            (playerX + playerW * 0.5f <
-                                data.x + 16.0f) ? 1 : -1;
-                    }
-
-                    // b—…‚ğR‚é‰¹
-                    if (seKickHandle != -1)
-                    {
-                        PlaySoundMem(
-                            seKickHandle,
-                            DX_PLAYTYPE_BACK
-                        );
-                    }
-
-                    return 1;
-                }
-
-                // “]‚ª‚éb—…‚ğã‚©‚ç“¥‚Ş‚Æ’â~
-                if (data.shellState == 2 && stomp)
+                // “]‚ª‚éb—…‚Éã‚Ü‚½‚ÍÎ‚ßã‚©‚çÚG‚·‚é‚Æ’â~
+                if (data.shellState == 2 &&
+                    playerVy > 0.0f &&
+                    (pBottom - playerVy) <= eTop + 12.0f)
                 {
                     data.shellState = 1;
                     data.shellStartTime = GetNowCount();
 
                     playerVy = -8.0f;
 
-                    // “¥‚İ‚Â‚¯‰¹
                     if (seStepOnHandle != -1)
                     {
                         PlaySoundMem(
@@ -886,7 +927,10 @@ int Kuribo::CheckPlayerCollision(
                 }
 
                 // “]‚ª‚éb—…‚É‰¡‚©‚çG‚ê‚½
-                return 2;
+                if (data.shellState == 2)
+                {
+                    return 2;
+                }
             }
         }
     }
