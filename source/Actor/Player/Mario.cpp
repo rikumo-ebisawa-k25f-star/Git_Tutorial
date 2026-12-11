@@ -3,11 +3,6 @@
 #include <cmath>
 #include "../../Input/InputManager.h"
 
-// ========================================
-// コントローラー入力補助関数
-// ========================================
-
-// ボタンが押されているか（押した瞬間・押し続け）
 bool IsPadDown(int button)
 {
     eInputState state = InputManager::GetButtonState(button);
@@ -22,10 +17,6 @@ bool IsPadPressed(int button)
     return InputManager::GetButtonState(button)
         == eInputState::ePressed;
 }
-
-// ========================================
-// Mario
-// ========================================
 
 Mario::Mario(float x, float y)
 {
@@ -91,10 +82,6 @@ Mario::~Mario()
     }
 }
 
-// ========================================
-// 更新処理
-// ========================================
-
 void Mario::Update()
 {
     // マリオの状態変更
@@ -144,10 +131,6 @@ void Mario::Update()
         animFrame = 0;
     }
 }
-
-// ========================================
-// 描画処理
-// ========================================
 
 void Mario::Draw(int cameraX)
 {
@@ -287,10 +270,6 @@ void Mario::Draw(int cameraX)
     }
 }
 
-// ========================================
-// 横移動
-// ========================================
-
 void Mario::MoveX()
 {
     float limitSpeed = maxSpeed;
@@ -408,10 +387,6 @@ void Mario::MoveX()
         vx = -limitSpeed;
 }
 
-// ========================================
-// 縦移動・ジャンプ
-// ========================================
-
 void Mario::MoveY()
 {
     // ジャンプ入力
@@ -462,10 +437,6 @@ void Mario::MoveY()
     }
 }
 
-// ========================================
-// 物理演算
-// ========================================
-
 void Mario::ApplyPhysics()
 {
     vy += gravity;
@@ -473,10 +444,6 @@ void Mario::ApplyPhysics()
     Mx += vx;
     My += vy;
 }
-
-// ========================================
-// 座標・速度取得
-// ========================================
 
 float Mario::GetX() const
 {
@@ -497,10 +464,6 @@ float Mario::GetVY() const
 {
     return vy;
 }
-
-// ========================================
-// 座標・速度設定
-// ========================================
 
 void Mario::SetPos(float x, float y)
 {
@@ -523,10 +486,6 @@ void Mario::SetGround(bool flag)
     onGround = flag;
 }
 
-// ========================================
-// 足元の当たり判定
-// ========================================
-
 float Mario::GetFootLeftX() const
 {
     return Mx - 12.0f;
@@ -546,10 +505,6 @@ float Mario::GetFootY() const
 {
     return My;
 }
-
-// ========================================
-// マリオの状態
-// ========================================
 
 bool Mario::IsSuperMario() const
 {
