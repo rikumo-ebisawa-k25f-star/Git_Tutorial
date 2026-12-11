@@ -104,13 +104,16 @@ bool StageData::LoadMapImages()
     m_chipHandles[34] = LoadGraph("assets/assets/Images/Block/floor.png");       // 地面
     m_chipHandles[36] = LoadGraph("assets/assets/Images/Block/kai_block.png");   // 階段
     LoadDivGraph("assets/assets/Images/Block/hatena.png", 4, 4, 1, CHIP_SIZE, CHIP_SIZE, m_hatenaHandles.data());//ハテナブロック
-    m_chipHandles[38] = LoadGraph("assets/assets/Images/Block/kara_block.png"); // ★空ブロック（ID: 38）
+    m_chipHandles[38] = LoadGraph("assets/assets/Images/Block/kara_block.png"); // 空ブロック
     m_chipHandles[40] = LoadGraph("assets/assets/Images/siro1.png");
     m_chipHandles[42] = LoadGraph("assets/assets/Images/Block/blackblock.png");
     m_chipHandles[43] = LoadGraph("assets/assets/Images/yokodokan_left_down.png");
     m_chipHandles[44] = LoadGraph("assets/assets/Images/yokodokan_left_up.png");
     m_chipHandles[45] = LoadGraph("assets/assets/Images/yokodokan_middle_down.png");
     m_chipHandles[46] = LoadGraph("assets/assets/Images/yokodokan_middle_up.png");
+    m_chipHandles[47] = LoadGraph("assets/assets/Images/Block/tika_floor.png");
+    m_chipHandles[48] = LoadGraph("assets/assets/Images/yokodokan_right_up.png");
+    m_chipHandles[49] = LoadGraph("assets/assets/Images/yokodokan_right_down.png");
     return true;
 
 }

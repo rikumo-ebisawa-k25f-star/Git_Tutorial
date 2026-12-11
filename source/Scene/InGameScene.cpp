@@ -206,21 +206,20 @@ void UpdateInGameScene()
             s_kuribo.Update((float)s_cameraX);
         }
         // ==========================================
-            // 地下へのワープ判定
-            // ==========================================
+         // 地下へのワープ・帰還判定
+         // ==========================================
         if (s_pMario && !s_isMarioDead && !s_isGoal)
         {
             int centerChipX = (int)(s_pMario->GetX() / StageData::CHIP_SIZE);
-            int bodyMidChipY = (int)((s_pMario->GetY() - s_pMario->GetHeight() / 2.0f) / StageData::CHIP_SIZE);
+
             if (!s_isUnderground)
             {
-                // 土管の上で下キを押したら地下へワープ
-                if (CheckHitKey(KEY_INPUT_S) != 0)
+                // 土管の上で「Sキー」または「下キー」を押したら地下へワープ
+                if (CheckHitKey(KEY_INPUT_S) != 0 || CheckHitKey(KEY_INPUT_DOWN) != 0)
                 {
                     int footY = (int)((s_pMario->GetY() + 2) / StageData::CHIP_SIZE);
                     int underBlockId = s_stage.GetBlockChip(centerChipX, footY);
 
-                    // 足元が土管の上部かつ、入り口土管のX範囲内ならワープ
                     if ((underBlockId == 7 || underBlockId == 9) &&
                         centerChipX >= ENTRANCE_PIPE_MIN_X && centerChipX <= ENTRANCE_PIPE_MAX_X)
                     {
@@ -231,7 +230,7 @@ void UpdateInGameScene()
                         s_stage.LoadBgCSV("assets/assets/Data/UndergroundBg.csv");
                         s_stage.LoadBlockCSV("assets/assets/Data/UndergroundBlock.csv");
 
-                        // 地下のスタート地点（左上から落下開始）へ移動
+                        // 地下のスタート地点へ移動
                         s_pMario->SetPos(64.0f, 64.0f);
                         s_pMario->SetVX(0.0f);
                         s_pMario->SetVY(0.0f);
@@ -239,41 +238,31 @@ void UpdateInGameScene()
                     }
                 }
             }
-        }
-        // ==========================================
-        // 地上への帰還判定
-        // ==========================================
-        else
-        {
-            // 地下の出口土管（13〜14列目付近）に触れてを押したら地上へ戻る！
-            if (CheckHitKey(KEY_INPUT_RIGHT) != 0)
+            else
             {
-                int bodyMidChipY = (int)((s_pMario->GetY() - s_pMario->GetHeight() / 2.0f) / StageData::CHIP_SIZE);
-                int rightChipX = (int)((s_pMario->GetX() + 18) / StageData::CHIP_SIZE);
-                int rightBlockId = s_stage.GetBlockChip(rightChipX, bodyMidChipY);
-
-                if (rightBlockId == 8 || rightBlockId == 9 || rightBlockId == 10 || rightBlockId == 11)
+                // 地下の出口土管（14列目＝0始まりで13）にぴったり触れて「Dキー」または「右キー」を押したら地上へ戻る！
+                if (CheckHitKey(KEY_INPUT_D) != 0 || CheckHitKey(KEY_INPUT_RIGHT) != 0)
                 {
-                    s_isUnderground = false;
-                    s_stage.SetUnderground(false);
+                    // マリオの右端（GetX() + 16）が土管の左端（13 * CHIP_SIZE）に到達しているか
+                    if (s_pMario->GetX() + 16.0f >= (float)(13 * StageData::CHIP_SIZE))
+                    {
+                        s_isUnderground = false;
+                        s_stage.SetUnderground(false);
 
-                    // 地上のCSVに戻す
-                    s_stage.LoadBgCSV("assets/assets/Data/BackGroundData (1).csv");
-                    s_stage.LoadBlockCSV("assets/assets/Data/BlockData.csv");
+                        // 地上のCSVに戻す
+                        s_stage.LoadBgCSV("assets/assets/Data/BackGroundData (1).csv");
+                        s_stage.LoadBlockCSV("assets/assets/Data/BlockData.csv");
 
-                    // 地上の出口土管の上へ移動（地面から少し上の位置）
-                    float exitX = (float)(EXIT_PIPE_X * StageData::CHIP_SIZE + 16);
-                    float exitY = (float)(10 * StageData::CHIP_SIZE);
-                    s_pMario->SetPos(exitX, exitY);
-                    s_pMario->SetVX(0.0f);
-                    s_pMario->SetVY(0.0f);
-                    s_items.clear();
+                        // 地上の出口土管の上へ移動
+                        float exitX = (float)(EXIT_PIPE_X * StageData::CHIP_SIZE + 16);
+                        float exitY = (float)(10 * StageData::CHIP_SIZE);
+                        s_pMario->SetPos(exitX, exitY);
+                        s_pMario->SetVX(0.0f);
+                        s_pMario->SetVY(0.0f);
+                        s_items.clear();
+                    }
                 }
             }
-        }
-        if (!s_isUnderground)
-        {
-            s_kuribo.Draw((float)s_cameraX);
         }
         // 奈落に落ちた場合または死亡後に落下した場合はリスポーン
         if (s_pMario->GetY() > 600)
@@ -322,14 +311,13 @@ void UpdateInGameScene()
             s_cameraX = maxCameraX;
         }
     }
-
     s_kuribo.Update((float)s_cameraX);
-
     s_items.erase(
         std::remove_if(s_items.begin(), s_items.end(), [](const Item& item) { return !item.IsAlive(); }),
         s_items.end()
     );
 }
+
 
 //
 // 描画
