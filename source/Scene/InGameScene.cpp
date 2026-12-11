@@ -250,7 +250,14 @@ void DrawInGameScene()
 
     if (s_pMario)
     {
-        s_pMario->Draw(s_cameraX);
+        // 無敵時間中はマリオをチカチカさせる
+        int now = GetNowCount();
+
+        if (now >= s_marioInvincibleEndTime ||
+            (now / 100) % 2 == 0)
+        {
+            s_pMario->Draw(s_cameraX);
+        }
     }
 
     s_kuribo.Draw(
