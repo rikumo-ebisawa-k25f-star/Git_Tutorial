@@ -9,6 +9,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include "../Input/InputManager.h"
 
 static int s_cameraX = 0;
 static std::vector<Item> s_items;

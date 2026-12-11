@@ -523,8 +523,6 @@
 //}
 //
 
-
-
 #include "Mario.h"
 #include <cmath>
 #include "../../Input/InputManager.h"
