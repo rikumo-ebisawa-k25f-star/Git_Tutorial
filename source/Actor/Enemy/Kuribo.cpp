@@ -309,7 +309,7 @@ void Kuribo::Update(float cameraX)
         // “]‚ª‚éb—…
         if (data.type == 55 && data.shellState == 2)
         {
-            moveSpeed = 3.0f;
+            moveSpeed = 1.5f;
         }
         // ’â~’†‚Ìb—…
         else if (data.type == 55 && data.shellState == 1)
