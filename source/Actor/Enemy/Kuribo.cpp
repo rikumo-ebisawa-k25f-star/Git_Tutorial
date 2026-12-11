@@ -730,6 +730,7 @@ int Kuribo::CheckPlayerCollision(
 
         if (data.type != 55 || data.shellState != 1)
             continue;
+        printfDx("shellState = %d\n", data.shellState);
 
         float eLeft = data.x + 4.0f;
         float eRight = data.x + 28.0f;
@@ -750,7 +751,7 @@ int Kuribo::CheckPlayerCollision(
 
             data.dir =
                 (playerCenter >= shellCenter) ? 1 : -1;
-
+            printfDx("STOP SHELL HIT!\n");
             data.shellState = 2;
             data.shellStartTime = GetNowCount();
 
