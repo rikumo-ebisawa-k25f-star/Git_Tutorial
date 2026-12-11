@@ -166,19 +166,48 @@ void UpdateInGameScene()
         {
             s_goalTimer++;
 
-            // ポールを真っ直ぐ滑り降りる
-            s_pMario->SetVX(0.0f);
-            s_pMario->SetVY(3.0f);
-            s_pMario->SetPos(s_pMario->GetX(), s_pMario->GetY() + 3.0f);
-
-            // 地面に着地させる（床判定）
+            // 地面に着地しているか判定
             int centerX = (int)(s_pMario->GetX() / StageData::CHIP_SIZE);
             int footY = (int)((s_pMario->GetY() + 2) / StageData::CHIP_SIZE);
-            if (s_stage.IsSolidBlock(centerX, footY))
+            bool onGround = s_stage.IsSolidBlock(centerX, footY);
+
+            // 【ステップ1】まだ地面に着いていない → ポールを滑り降りる
+            if (!onGround)
+            {
+                s_pMario->SetVX(0.0f);
+                s_pMario->SetVY(3.0f);
+                s_pMario->SetPos(s_pMario->GetX(), s_pMario->GetY() + 3.0f);
+                s_goalTimer = 1; // 着地するまではタイマーを1で止めておく
+            }
+            // 【ステップ2】地面に着地した！
+            else
             {
                 s_pMario->SetPos(s_pMario->GetX(), (float)(footY * StageData::CHIP_SIZE));
                 s_pMario->SetVY(0.0f);
                 s_pMario->SetGround(true);
+
+                // 着地してから0.5秒（30フレーム）後から、お城に向かって自動で右へ歩く
+                if (s_goalTimer >= 30 && s_goalTimer < 110)
+                {
+                    float walkSpeed = 2.0f;
+                    s_pMario->SetVX(walkSpeed);
+                    s_pMario->SetPos(s_pMario->GetX() + walkSpeed, s_pMario->GetY());
+                }
+                // 【ステップ3】お城の入り口に到着（約130フレーム歩いた後）
+                else if (s_goalTimer >= 110)
+                {
+                    s_pMario->SetVX(0.0f);
+
+                    // 到着から2秒後（280フレーム目）にシーン切り替え（またはリセット）
+                    if (s_goalTimer >= 280)
+                    {
+                        // ここにクリア後の遷移処理を入れる（例：タイトルへ戻る、またはステージ初期化）
+                        // ChangeScene(SceneType::Title); // シーン遷移関数がある場合はここを有効化
+                        InitInGameScene();
+                        s_isGoal = false;
+                        s_goalTimer = 0;
+                    }
+                }
             }
         }
         // 2. 通常プレイ中（生存中）
@@ -759,9 +788,9 @@ void FinalizeInGameScene()
 
     s_stage.UnloadMapImages();
 
-    // 追加：死亡状態をリセット
+    // 死亡状態をリセット
     s_isMarioDead = false;
 
-    // 追加：無敵時間をリセット
+    // 無敵時間をリセット
     s_marioInvincibleEndTime = 0;
 }
