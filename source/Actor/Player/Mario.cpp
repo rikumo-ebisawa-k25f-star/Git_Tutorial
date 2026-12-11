@@ -1,5 +1,6 @@
 #include "Mario.h"
 #include <cmath>
+//#include "../../Scene/InGameScene.cpp"
 
 Mario::Mario(float x, float y)
 {
@@ -50,6 +51,7 @@ Mario::Mario(float x, float y)
 
     isRight = true;
     animState = IDLE;
+    isDead = false;
 }
 
 
@@ -93,6 +95,13 @@ void Mario::Update()
     {
         animFrame = 0;
     }
+
+    //Å@éÄñS
+    if (isDead)
+    {
+        return;
+    }
+
 }
 
 void Mario::Draw(int cameraX)
@@ -130,6 +139,14 @@ void Mario::Draw(int cameraX)
     else
     {
         animState = IDLE;
+    }
+
+    //Å@éÄñS
+    if (isDead)
+    {
+        vy += gravity;
+
+        My += vy;
     }
     
     //è¨Ç‹ÇËÇ®
