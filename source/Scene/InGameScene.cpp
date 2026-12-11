@@ -1,4 +1,5 @@
-﻿#include "DxLib.h"
+﻿
+#include "DxLib.h"
 #include "InGameScene.h"
 
 #include "../File/StageData.h"
@@ -18,6 +19,9 @@ static Kuribo s_kuribo;
 static bool s_isGoal = false;
 static int s_goalTimer = 0;
 static bool s_isUnderground = false;
+
+// BGM
+static int s_bgmHandle = -1;
 
 // ここを自分の BlockData.csv の土管の列番号（0始まり）に合わせて調整！
 static const int ENTRANCE_PIPE_MIN_X = 59; // 4つ目の土管の左端（Excelの60列目）
@@ -65,6 +69,17 @@ bool InitInGameScene()
 
     // 追加：無敵時間を初期化
     s_marioInvincibleEndTime = 0;
+
+    // BGMを読み込む
+    s_bgmHandle = LoadSoundMem(
+        "assets/assets/Sounds/BGM_MarioGround.wav"
+    );
+
+    // BGMをループ再生
+    if (s_bgmHandle != -1)
+    {
+        PlaySoundMem(s_bgmHandle, DX_PLAYTYPE_LOOP);
+    }
 
     s_mushroomHandle = LoadGraph("assets/assets/Images/Item/mushroom.png");
     LoadDivGraph("assets/assets/Images/Item/flower.png", 4, 4, 1, 32, 32, s_flowerHandle);  // ← フラワーの画像格納場所
@@ -701,6 +716,14 @@ static void CheckCollision()
 
 void FinalizeInGameScene()
 {
+    // BGMを停止して解放
+    if (s_bgmHandle != -1)
+    {
+        StopSoundMem(s_bgmHandle);
+        DeleteSoundMem(s_bgmHandle);
+        s_bgmHandle = -1;
+    }
+
     for (int i = 0; i < 4; ++i)
     {
         if (s_coinHandles[i] != -1)
