@@ -375,13 +375,15 @@ void DrawInGameScene()
 
     if (s_pMario)
     {
-        // 無敵時間中はマリオをチカチカさせる
-        int now = GetNowCount();
-
-        if (now >= s_marioInvincibleEndTime ||
-            (now / 100) % 2 == 0)
+        
+        // ゴールしてお城に入った後（s_goalTimer >= 160）はマリオを描画しない
+        if (!(s_isGoal && s_goalTimer >= 160))
         {
-            s_pMario->Draw(s_cameraX);
+            int now = GetNowCount();
+            if (now >= s_marioInvincibleEndTime || (now / 100) % 2 == 0)
+            {
+                s_pMario->Draw(s_cameraX);
+            }
         }
     }
 
