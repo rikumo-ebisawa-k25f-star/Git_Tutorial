@@ -28,7 +28,7 @@ public:
     // 画像素材の読み込み・解放
     bool LoadMapImages();
     void UnloadMapImages();
-
+    void ChangeBlock(int chipX, int chipY, int newBlockID);
     // 更新・描画
     void UpdateMap();
     void DrawMap(int cameraX, int screenWidth) const;
@@ -45,7 +45,7 @@ private:
 private:
     MapGrid m_bgData{};
     MapGrid m_blockData{};
-
+    int m_emptyBlockHandle = -1;
     std::array<int, MAX_CHIP_TYPES> m_chipHandles{};
     std::array<int, 4> m_hatenaHandles{};
 

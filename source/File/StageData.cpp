@@ -103,7 +103,7 @@ bool StageData::LoadMapImages()
     m_chipHandles[34] = LoadGraph("assets/assets/Images/Block/floor.png");       // 地面
     m_chipHandles[36] = LoadGraph("assets/assets/Images/Block/kai_block.png");   // 階段
     LoadDivGraph("assets/assets/Images/Block/hatena.png", 4, 4, 1, CHIP_SIZE, CHIP_SIZE, m_hatenaHandles.data());//ハテナブロック
-
+    m_chipHandles[38] = LoadGraph("assets/assets/Images/Block/kara_block.png"); // ★空ブロック（ID: 38）
     return true;
 }
 
@@ -260,4 +260,13 @@ void StageData::BreakBlock(int chipX, int chipY)
     {
         m_blockData[targetY][chipX] = 0;   // 0（空気）にして消す
     }
+}
+void StageData::ChangeBlock(int chipX, int chipY, int newBlockID)
+{
+    // 範囲外アクセス防止（BreakBlockと同じチェック）
+    if (chipY < 0 || chipY >= MAP_HEIGHT || chipX < 0 || chipX >= MAP_WIDTH)
+    {
+        return;
+    }
+    m_blockData[chipY][chipX] = newBlockID;
 }
