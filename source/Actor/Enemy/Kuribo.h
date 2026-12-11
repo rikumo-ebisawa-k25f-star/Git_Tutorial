@@ -39,7 +39,7 @@ public:
 
     // プレイヤーとの当たり判定
     // 戻り値: 0=接触なし, 1=敵を踏んだ, 2=プレイヤーがダメージを受けた
-    int CheckPlayerCollision(float playerX, float playerY, int playerW, int playerH, float& playerVy);
+    int CheckPlayerCollision(float playerX, float playerY, int playerW, int playerH, float& playerVy,bool isStarInvincible = false);
 
 private:
     int kuriboHandles[3];

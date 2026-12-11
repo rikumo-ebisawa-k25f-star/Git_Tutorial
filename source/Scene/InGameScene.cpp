@@ -15,7 +15,7 @@ static std::vector<Item> s_items;
 static int s_mushroomHandle = -1;
 static int s_1upHandle = -1; 
 static int s_flowerHandle[4] = { -1, -1, -1, -1 };
-static int s_starHandle = -1;
+static int s_starHandle[4] = { -1, -1, -1, -1 };
 static int s_coinHandles[4] = { -1, -1, -1, -1 };
 static bool s_prevKeyK = false;
 static bool s_prevKeySpace = false;
@@ -25,7 +25,7 @@ static Kuribo s_kuribo;
 static bool s_isGoal = false;
 static int s_goalTimer = 0;
 static bool s_isUnderground = false;
-
+static int s_starInvincibleEndTime = 0;
 // BGM
 static int s_bgmHandle = -1;
 
@@ -303,7 +303,7 @@ bool InitInGameScene()
     s_items.clear();
     s_isUnderground = false;
     s_stage.SetUnderground(false);
-
+    s_starInvincibleEndTime = 0;
     // 追加：死亡状態を初期化
     s_isMarioDead = false;
 
@@ -337,7 +337,7 @@ bool InitInGameScene()
     s_mushroomHandle = LoadGraph("assets/assets/Images/Item/mushroom.png");
     s_1upHandle = LoadGraph("assets/assets/Images/Item/1up_mushroom.png");
     LoadDivGraph("assets/assets/Images/Item/flower.png", 4, 4, 1, 32, 32, s_flowerHandle);
-    s_starHandle = LoadGraph("assets/assets/Images/Item/star.png");
+    LoadDivGraph("assets/assets/Images/Item/star.png", 4, 4, 1, 32, 32, s_starHandle); // 
     LoadDivGraph("assets/assets/Images/Item/coin.png", 4, 4, 1, 32, 32, s_coinHandles);
 
     if (!s_stage.LoadBgCSV(
@@ -378,6 +378,10 @@ bool InitInGameScene()
 
 void UpdateInGameScene()
 {
+    // 入力状態を更新（毎フレーム1回）
+    InputManager::Update();
+
+    
     s_stage.UpdateMap();
 
     // ゴール・死亡時の音の順番を更新
@@ -390,13 +394,14 @@ void UpdateInGameScene()
 
     static int s_coinAnimTimer = 0;
     s_coinAnimTimer++;
-
+    static int s_starAnimTimer = 0;
+    s_starAnimTimer++;
     static int s_flowerAnimTimer = 0;
     s_flowerAnimTimer++;
 
     int coinFrame = (s_coinAnimTimer / 10) % 4;
     int flowerFrame = (s_flowerAnimTimer / 25) % 4;
-
+    int starFrame = (s_starAnimTimer / 5) % 4;
     bool currentKeyK = (CheckHitKey(KEY_INPUT_K) != 0);
 
     if (currentKeyK && !s_prevKeyK)
@@ -418,6 +423,10 @@ void UpdateInGameScene()
         if (item.GetType() == ItemType::Flower)
         {
             item.SetGraphHandle(s_flowerHandle[flowerFrame]);
+        }
+        if (item.GetType() == ItemType::star)
+        {
+            item.SetGraphHandle(s_starHandle[starFrame]);
         }
     }
 
@@ -730,7 +739,29 @@ void DrawInGameScene()
             }
         }
     }
+    if (s_pMario)
+    {
+        if (!(s_isGoal && s_goalTimer >= 160))
+        {
+            int now = GetNowCount();
 
+            // スター無敵中はチカチカ色を変える
+            if (now < s_starInvincibleEndTime)
+            {
+                int phase = (now / 50) % 3;
+                if (phase == 0) SetDrawBright(255, 100, 100);      // 赤系
+                else if (phase == 1) SetDrawBright(100, 255, 100); // 緑系
+                else SetDrawBright(255, 255, 100);                 // 黄系
+
+                s_pMario->Draw(s_cameraX);
+                SetDrawBright(255, 255, 255); // 必ず元の色に戻す！
+            }
+            else if (now >= s_marioInvincibleEndTime || (now / 100) % 2 == 0)
+            {
+                s_pMario->Draw(s_cameraX);
+            }
+        }
+    }
     s_kuribo.Draw(
         (float)s_cameraX);
 
@@ -894,8 +925,10 @@ static void CheckCollision()
                 case ItemType::OneUp:
                     handle = s_1upHandle;
                     break;
+
                 case ItemType::star:
-                    handle = s_starHandle;
+                    handle = s_starHandle[0];
+                    break;
                     break;
 
                 case ItemType::Coin:
@@ -907,73 +940,85 @@ static void CheckCollision()
                 s_items.emplace_back(spawnType, spawnX, spawnY, handle);
                 s_stage.ChangeBlock(targetChipX, headY + 1, 38);
             }
-
-            // スーパーマリオならレンガを破壊
-            if (s_pMario->IsSuperMario())
+            // ==========================================
+            // レンガブロック（ID: 33）の処理
+            // ==========================================
+            if (leftBlockID == 33 || rightBlockID == 33)
             {
-                if (leftBlockID == 33)
-                {
-                    s_stage.BreakBlock(
-                        leftHeadX,
-                        headY);
+                int targetChipX = (leftBlockID == 33) ? leftHeadX : rightHeadX;
+                ItemType brickItem = GetItemTypeFromBlock(targetChipX, headY + 1);
 
-                    PlaySE(SE_BLOCKBREAK);
+                // ★スター入りのレンガブロックだった場合
+                if (brickItem == ItemType::star)
+                {
+                    s_stage.StartBounce(targetChipX, headY + 1);
+                    s_stage.ChangeBlock(targetChipX, headY + 1, 38);
+
+                    PlaySE(SE_BLOCK);
+                    PlaySE(SE_ITEMAPPEARANCE);
+
+                    float spawnX = (float)(targetChipX * StageData::CHIP_SIZE);
+                    float spawnY = (float)((headY - 1) * StageData::CHIP_SIZE);
+                    s_items.emplace_back(ItemType::star, spawnX, spawnY, s_starHandle[0]);
                 }
-
-                if (rightBlockID == 33)
+                // スーパーマリオならレンガを破壊
+                else if (s_pMario->IsSuperMario())
                 {
-                    s_stage.BreakBlock(
-                        rightHeadX,
-                        headY);
+                    if (leftBlockID == 33)
+                    {
+                        s_stage.BreakBlock(leftHeadX, headY);
+                        PlaySE(SE_BLOCKBREAK);
+                    }
 
-                    PlaySE(SE_BLOCKBREAK);
+                    if (rightBlockID == 33)
+                    {
+                        s_stage.BreakBlock(rightHeadX, headY);
+                        PlaySE(SE_BLOCKBREAK);
+                    }
+                }
+                else
+                {
+                    // チビマリオなら壊れずにポンッと揺れるだけ！
+                    if (leftBlockID == 33)
+                    {
+                        s_stage.StartBounce(leftHeadX, headY + 1);
+                        PlaySE(SE_BLOCK);
+                    }
+
+                    if (rightBlockID == 33)
+                    {
+                        s_stage.StartBounce(rightHeadX, headY + 1);
+                        PlaySE(SE_BLOCK);
+                    }
                 }
             }
-            else
-            {
-                // チビマリオなら壊れずにポンッと揺れるだけ！
-                if (leftBlockID == 33)
-                {
-                    s_stage.StartBounce(leftHeadX, headY + 1);
-                    PlaySE(SE_BLOCK);
-                }
+        } // ← ここで if (hitHead) を閉じる！
 
-                if (rightBlockID == 33)
-                {
-                    s_stage.StartBounce(rightHeadX, headY + 1);
-                    PlaySE(SE_BLOCK);
-                }
-            }
-        }
         // -----------------------------------
         // 隠しブロック判定（上昇中に下から叩いたときだけ反応）
         // -----------------------------------
-        int leftBlockID = s_stage.GetBlockChip(leftHeadX, headY);
-        int rightBlockID = s_stage.GetBlockChip(rightHeadX, headY);
+        int hiddenLeftID = s_stage.GetBlockChip(leftHeadX, headY);
+        int hiddenRightID = s_stage.GetBlockChip(rightHeadX, headY);
 
-        if (leftBlockID == 39 || rightBlockID == 39)
+        if (hiddenLeftID == 39 || hiddenRightID == 39)
         {
-            int targetChipX = (leftBlockID == 39) ? leftHeadX : rightHeadX;
+            int targetChipX = (hiddenLeftID == 39) ? leftHeadX : rightHeadX;
 
-            // マリオの頭を止めてブロックの下に押し出す
             s_pMario->SetVY(0.0f);
             s_pMario->SetPos(
                 s_pMario->GetX(),
                 (float)((headY + 1) * StageData::CHIP_SIZE + s_pMario->GetHeight())
             );
 
-            // 空ブロック（ID: 38）に変えて実体化＆揺らす！
             s_stage.ChangeBlock(targetChipX, headY + 1, 38);
             s_stage.StartBounce(targetChipX, headY + 1);
 
-            // 音と1UPキノコを出す
             PlaySE(SE_BLOCK);
             PlaySE(SE_ITEMAPPEARANCE);
 
             float spawnX = (float)(targetChipX * StageData::CHIP_SIZE);
             float spawnY = (float)((headY - 1) * StageData::CHIP_SIZE);
 
-            // GetItemTypeFromBlockを通さず直接1UPを出す！
             s_items.emplace_back(ItemType::OneUp, spawnX, spawnY, s_1upHandle);
         }
     }
@@ -1036,13 +1081,14 @@ static void CheckCollision()
 
     float playerTop =
         s_pMario->GetY() - playerHeight;
-
+    bool isStarInvincible = (GetNowCount() < s_starInvincibleEndTime);
     int collision = s_kuribo.CheckPlayerCollision(
         s_pMario->GetX() - 16.0f,
         playerTop,
         32,
         playerHeight,
-        playerVy
+        playerVy,
+        isStarInvincible
     );
 
     // 踏みつけ成功
@@ -1053,8 +1099,15 @@ static void CheckCollision()
     // 横から敵に接触
     else if (collision == 2)
     {
+        //スター無敵中ならダメージを受けずに敵を倒す！
+            if (GetNowCount() < s_starInvincibleEndTime)
+            {
+                PlaySE(SE_KICK);
+                // ※ここにクリボーを倒す処理を入れる
+            }
+        // ダメージ後の無敵時間中はダメージを受けない
         // 無敵時間中はダメージを受けない
-        if (GetNowCount() >= s_marioInvincibleEndTime)
+            else if (GetNowCount() >= s_marioInvincibleEndTime)
         {
             // ファイアマリオならスーパーマリオに戻る
             if (s_pMario->marioState == Mario::FIRE_MARIO)
@@ -1161,7 +1214,8 @@ static void CheckCollision()
                 break;
 
             case ItemType::star:
-                // 無敵化などの処理
+                // 10秒間（10000ミリ秒）スター無敵にする
+                s_starInvincibleEndTime = GetNowCount() + 10000;
 
                 // スター取得音
                 PlaySE(SE_STAR);
@@ -1180,6 +1234,14 @@ static void CheckCollision()
 
 void FinalizeInGameScene()
 {
+    for (int i = 0; i < 4; ++i)
+    {
+        if (s_starHandle[i] != -1)
+        {
+            DeleteGraph(s_starHandle[i]);
+            s_starHandle[i] = -1;
+        }
+    }
     if (s_1upHandle != -1)
     {
         DeleteGraph(s_1upHandle);

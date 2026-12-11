@@ -576,7 +576,7 @@ void Kuribo::Draw(float cameraX)
         if (data.isFalling)
         {
             int animIndex = (GetNowCount() / 300) % 2;
-            int handle = kuriboHandles[animIndex];
+            int handle = kuriboHandles[animIndex];nokonokoHandles[animIndex];
 
             if (handle != -1)
             {
@@ -737,7 +737,8 @@ int Kuribo::CheckPlayerCollision(
     float playerY,
     int playerW,
     int playerH,
-    float& playerVy)
+    float& playerVy,
+    bool isStarInvincible)
 {
     // -----------------------------------
     // í‚é~íÜÇÃçbóÖÇ∆ÇÃê⁄êGÇç≈óDêÊÇ≈îªíË
@@ -851,6 +852,20 @@ int Kuribo::CheckPlayerCollision(
             pTop < eBottom &&
             pBottom > eTop)
         {
+            if (isStarInvincible)
+            {
+                data.isFalling = true;
+                data.fallVy = -2.5f;
+                data.fallAngle = 0.0f;
+                data.dir = (playerX + playerW * 0.5f < data.x + 16.0f) ? 1 : -1;
+
+                if (seKickHandle != -1)
+                {
+                    PlaySoundMem(seKickHandle, DX_PLAYTYPE_BACK);
+                }
+
+                return 0; // É}ÉäÉIÇÕíµÇÀï‘ÇÁÇ∏Ç…ÇªÇÃÇ‹Ç‹ëñÇËî≤ÇØÇÈÅI
+            }
             bool stomp =
                 playerVy > 0.0f &&
                 (pBottom - playerVy) <=

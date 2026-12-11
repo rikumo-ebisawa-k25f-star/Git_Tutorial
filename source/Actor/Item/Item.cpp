@@ -18,6 +18,11 @@ Item::Item(ItemType itemType, float startX, float startY, int handle)
     {
         vx = 40.0f; // 1秒間に100ピクセル右へ移動
     }
+    else if (type == ItemType::star) 
+    {
+        vx = 60.0f;
+        vy = -250.0f;
+    }
     
     if (type == ItemType::Coin)
     {
@@ -112,6 +117,14 @@ void Item::Update(float delta_time, const StageData& stage)
         {
             y = footChipY * StageData::CHIP_SIZE - height;
             vy = 0.0f;
+            if (type == ItemType::star)
+            {
+                vy = -350.0f; // ★スターは地面に着いたら上へ大きくバウンド！
+            }
+            else
+            {
+                vy = 0.0f;
+            }
         }
     }
 
