@@ -619,6 +619,13 @@ void UpdateInGameScene()
             }
             else
             {
+                // ★ここ（リスポーン確定時）にブロックとアイテムのリセットを入れる！
+                s_isUnderground = false;
+                s_stage.SetUnderground(false);
+                s_stage.LoadBgCSV("assets/assets/Data/BackGroundData (1).csv");
+                s_stage.LoadBlockCSV("assets/assets/Data/BlockData.csv");
+                s_items.clear();
+
                 // ゲームオーバー音が終わったらリスポーン
                 float respawnX = 100.0f;
                 float respawnY = 100.0f;
@@ -687,13 +694,12 @@ void UpdateInGameScene()
         }
     }
 
-    s_kuribo.Update((float)s_cameraX);
-
     s_items.erase(
         std::remove_if(s_items.begin(), s_items.end(), [](const Item& item) { return !item.IsAlive(); }),
         s_items.end()
     );
 }
+
 
 
 //
