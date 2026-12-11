@@ -381,6 +381,7 @@ static void CheckCollision()
                 }
 
                 s_items.emplace_back(spawnType, spawnX, spawnY, handle);
+                s_stage.ChangeBlock(targetChipX, headY + 1, 38);
             }
 
             // スーパーマリオならレンガを破壊
