@@ -16,7 +16,7 @@ Mario::Mario(float x, float y)
     {
         marioHandle[i] = -1;
     }
-  
+
     int result = LoadDivGraph(
         "assets/assets/Images/Mario/mario.png",
         8,
@@ -44,6 +44,13 @@ Mario::Mario(float x, float y)
         64,
         fireMarioHandle);
 
+    // ジャンプ音読み込み
+    seMiniJumpHandle =
+        LoadSoundMem("assets/assets/Sounds/SE_MiniJump.wav");
+
+    seSuperJumpHandle =
+        LoadSoundMem("assets/assets/Sounds/SE_SuperJump.wav");
+
     marioState = SMALL_MARIO;
 
     animFrame = 0;
@@ -54,9 +61,21 @@ Mario::Mario(float x, float y)
     isDead = false;
 }
 
+Mario::~Mario()
+{
+    // ジャンプ音解放
+    if (seMiniJumpHandle != -1)
+    {
+        DeleteSoundMem(seMiniJumpHandle);
+        seMiniJumpHandle = -1;
+    }
 
-
-
+    if (seSuperJumpHandle != -1)
+    {
+        DeleteSoundMem(seSuperJumpHandle);
+        seSuperJumpHandle = -1;
+    }
+}
 
 void Mario::Update()
 {
@@ -106,11 +125,11 @@ void Mario::Update()
 
 void Mario::Draw(int cameraX)
 {
-   // printfDx("vx=%.2f", vx);
+    // printfDx("vx=%.2f", vx);
 
     int graphNo = 0;
     ///////////////////////////////////
- 
+
     if (CheckHitKey(KEY_INPUT_S) &&
         onGround)
     {
@@ -148,7 +167,7 @@ void Mario::Draw(int cameraX)
 
         My += vy;
     }
-    
+
     //小まりお
     int smallIndex = 0;
 
@@ -295,9 +314,9 @@ void Mario::MoveX()
             }
         }
     }
-    
+
     // 右移動
-   
+
     else if (pushRight)
     {
         isRight = true;
@@ -307,7 +326,7 @@ void Mario::MoveX()
             airAccel;
     }
 
-  
+
     // 左移動
     else if (pushLeft)
     {
@@ -318,9 +337,9 @@ void Mario::MoveX()
             airAccel;
     }
 
-   
+
     // ニュートラル
-  
+
     else
     {
         if (vx > 0)
@@ -344,9 +363,9 @@ void Mario::MoveX()
         }
     }
 
-   
+
     // 最高速度制限
-  
+
     if (vx > limitSpeed)
     {
         vx = limitSpeed;
@@ -367,6 +386,26 @@ void Mario::MoveY()
     {
         vy = jumpPower;
         onGround = false;
+
+        // ジャンプ音
+        if (marioState == SMALL_MARIO)
+        {
+            if (seMiniJumpHandle != -1)
+            {
+                PlaySoundMem(
+                    seMiniJumpHandle,
+                    DX_PLAYTYPE_BACK);
+            }
+        }
+        else
+        {
+            if (seSuperJumpHandle != -1)
+            {
+                PlaySoundMem(
+                    seSuperJumpHandle,
+                    DX_PLAYTYPE_BACK);
+            }
+        }
     }
 
     // 可変ジャンプ
@@ -472,6 +511,7 @@ int Mario::GetHeight() const
 
     return 32;
 }
+
 void Mario::SetMarioState(MarioState state)
 {
     marioState = state;

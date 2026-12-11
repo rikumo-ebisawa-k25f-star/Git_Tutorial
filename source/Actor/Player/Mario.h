@@ -12,6 +12,7 @@ public:
         FIRE_MARIO
     };
     Mario(float x, float y);
+    ~Mario();
 
     void Update();
     void Draw(int cameraX);
@@ -38,18 +39,15 @@ public:
     void SetSuperMario(bool flag);
     void SetMarioState(MarioState state);
     void StartStar(int durationFrames = 600);
-   
+
     int GetHeight() const;
-    
-   
+
     int marioHandle[8];
     int superMarioHandle[8];
     int fireMarioHandle[8];
 
     int animFrame = 0;
     int animTimer = 0;
-
-   
 
     MarioState marioState;
 
@@ -63,8 +61,6 @@ public:
         CROUCH,
         BRAKE
     };
-
-
 
     AnimationState animState;
 
@@ -91,7 +87,7 @@ private:
     const float moveAccel = 0.10f;
     const float moveDecel = 0.07f;
     const float brakeSpeed = 2.5f;
-   // const float brakeDecel = 0.03f;
+    // const float brakeDecel = 0.03f;
 
     const float airAccel = 0.10f;
 
@@ -104,4 +100,8 @@ private:
 
     bool isSuperMario = false;
     bool isDead;
+
+    // ƒWƒƒƒ“ƒv‰¹
+    int seMiniJumpHandle;
+    int seSuperJumpHandle;
 };
