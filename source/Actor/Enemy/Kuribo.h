@@ -45,6 +45,11 @@ private:
     int kuriboHandles[3];
     int nokonokoHandles[4];
     int nokonokoShellHandles[2]; // 0=“]‚ª‚éb—…, 1=’â~‚µ‚½b—…
+
+    // Œø‰Ê‰¹
+    int seStepOnHandle;
+    int seKickHandle;
+
     std::vector<EnemyData> enemyDataList;
 
     std::vector<std::vector<int>> blockMap;

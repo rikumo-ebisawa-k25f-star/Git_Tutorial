@@ -1,5 +1,4 @@
-﻿
-#include "DxLib.h"
+﻿#include "DxLib.h"
 #include "InGameScene.h"
 
 #include "../File/StageData.h"
@@ -23,10 +22,93 @@ static bool s_isUnderground = false;
 // BGM
 static int s_bgmHandle = -1;
 
+// 効果音
+enum SoundID
+{
+    SE_COIN,
+    SE_1UP,
+    SE_FIREWORKS,
+    SE_BLOCK,
+    SE_BLOCKBREAK,
+    SE_DEATH,
+    SE_DEGENERATION,
+    SE_FIREBALL,
+    SE_GAMEOVER,
+    SE_GOAL,
+    SE_HITPIPE,
+    SE_ITEMAPPEARANCE,
+    SE_KICK,
+    SE_MINIJUMP,
+    SE_PIPEIN,
+    SE_POLETOUCH,
+    SE_POWERUP,
+    SE_STAR,
+    SE_STEPON,
+    SE_SUPERJUMP,
+    SE_TOUCH,
+    SE_MAX
+};
+
+static int s_seHandles[SE_MAX] =
+{
+    -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1,
+    -1
+};
+
+// 効果音の読み込み
+static void LoadSE()
+{
+    const char* soundFiles[SE_MAX] =
+    {
+        "assets/assets/Sounds/SE_CoinPickUp.wav",
+        "assets/assets/Sounds/SE_1Up.wav",
+        "assets/assets/Sounds/SE_6ConsecutiveFireworks.wav",
+        "assets/assets/Sounds/SE_Block.wav",
+        "assets/assets/Sounds/SE_BlockBreak.wav",
+        "assets/assets/Sounds/SE_Death.wav",
+        "assets/assets/Sounds/SE_Degeneration.wav",
+        "assets/assets/Sounds/SE_FireBall.wav",
+        "assets/assets/Sounds/SE_GameOver.wav",
+        "assets/assets/Sounds/SE_Goal.wav",
+        "assets/assets/Sounds/SE_HitPipe.wav",
+        "assets/assets/Sounds/SE_ItemAppearance.wav",
+        "assets/assets/Sounds/SE_Kick.wav",
+        "assets/assets/Sounds/SE_MiniJump.wav",
+        "assets/assets/Sounds/SE_PipeIn.wav",
+        "assets/assets/Sounds/SE_PoleTouch.wav",
+        "assets/assets/Sounds/SE_PowerUp.wav",
+        "assets/assets/Sounds/SE_Star.wav",
+        "assets/assets/Sounds/SE_StepOn.wav",
+        "assets/assets/Sounds/SE_SuperJump.wav",
+        "assets/assets/Sounds/SE_Touch.wav"
+    };
+
+    for (int i = 0; i < SE_MAX; i++)
+    {
+        if (s_seHandles[i] == -1)
+        {
+            s_seHandles[i] = LoadSoundMem(soundFiles[i]);
+        }
+    }
+}
+
+// 効果音の再生
+static void PlaySE(SoundID id)
+{
+    if (s_seHandles[id] != -1)
+    {
+        PlaySoundMem(s_seHandles[id], DX_PLAYTYPE_BACK);
+    }
+}
+
 // ここを自分の BlockData.csv の土管の列番号（0始まり）に合わせて調整！
 static const int ENTRANCE_PIPE_MIN_X = 59; // 4つ目の土管の左端（Excelの60列目）
 static const int ENTRANCE_PIPE_MAX_X = 60;
-static const int EXIT_PIPE_X = 163;        // 地上へ戻る出口土管の列
+static const int EXIT_PIPE_X = 169;        // 地上へ戻る出口土管の列
+
 //マリオの死亡状態
 static bool s_isMarioDead = false;
 
@@ -52,6 +134,7 @@ static ItemType GetItemTypeFromBlock(int chipX, int chipY)
 
     return ItemType::Coin;
 }
+
 #define SCREEN_WIDTH 512
 
 //-------------------------------------------------
@@ -64,6 +147,7 @@ bool InitInGameScene()
     s_items.clear();
     s_isUnderground = false;
     s_stage.SetUnderground(false);
+
     // 追加：死亡状態を初期化
     s_isMarioDead = false;
 
@@ -71,19 +155,25 @@ bool InitInGameScene()
     s_marioInvincibleEndTime = 0;
 
     // BGMを読み込む
-    s_bgmHandle = LoadSoundMem(
-        "assets/assets/Sounds/BGM_MarioGround.wav"
-    );
+    if (s_bgmHandle == -1)
+    {
+        s_bgmHandle = LoadSoundMem(
+            "assets/assets/Sounds/BGM_MarioGround.wav"
+        );
+    }
 
     // BGMをループ再生
-    if (s_bgmHandle != -1)
+    if (s_bgmHandle != -1 && CheckSoundMem(s_bgmHandle) == 0)
     {
         PlaySoundMem(s_bgmHandle, DX_PLAYTYPE_LOOP);
     }
 
+    // 効果音を読み込む
+    LoadSE();
+
     s_mushroomHandle = LoadGraph("assets/assets/Images/Item/mushroom.png");
-    LoadDivGraph("assets/assets/Images/Item/flower.png", 4, 4, 1, 32, 32, s_flowerHandle);  // ← フラワーの画像格納場所
-    s_starHandle = LoadGraph("assets/assets/Images/Item/star.png");     // ← スターの画像格納場所
+    LoadDivGraph("assets/assets/Images/Item/flower.png", 4, 4, 1, 32, 32, s_flowerHandle);
+    s_starHandle = LoadGraph("assets/assets/Images/Item/star.png");
     LoadDivGraph("assets/assets/Images/Item/coin.png", 4, 4, 1, 32, 32, s_coinHandles);
 
     if (!s_stage.LoadBgCSV(
@@ -177,7 +267,7 @@ void UpdateInGameScene()
                 s_pMario->SetVX(0.0f);
                 s_pMario->SetVY(3.0f);
                 s_pMario->SetPos(s_pMario->GetX(), s_pMario->GetY() + 3.0f);
-                s_goalTimer = 1; // 着地するまではタイマーを1で止めておく
+                s_goalTimer = 1;
             }
             // 【ステップ2】地面に着地した！
             else
@@ -193,16 +283,13 @@ void UpdateInGameScene()
                     s_pMario->SetVX(walkSpeed);
                     s_pMario->SetPos(s_pMario->GetX() + walkSpeed, s_pMario->GetY());
                 }
-                // 【ステップ3】お城の入り口に到着（約130フレーム歩いた後）
+                // 【ステップ3】お城の入り口に到着
                 else if (s_goalTimer >= 110)
                 {
                     s_pMario->SetVX(0.0f);
 
-                    // 到着から2秒後（280フレーム目）にシーン切り替え（またはリセット）
                     if (s_goalTimer >= 280)
                     {
-                        // ここにクリア後の遷移処理を入れる（例：タイトルへ戻る、またはステージ初期化）
-                        // ChangeScene(SceneType::Title); // シーン遷移関数がある場合はここを有効化
                         InitInGameScene();
                         s_isGoal = false;
                         s_goalTimer = 0;
@@ -230,6 +317,9 @@ void UpdateInGameScene()
                 s_goalTimer = 0;
                 s_pMario->SetVX(0.0f);
                 s_pMario->SetVY(0.0f);
+
+                // ゴール音
+                PlaySE(SE_GOAL);
             }
         }
         // 3. 死亡演出中
@@ -245,13 +335,15 @@ void UpdateInGameScene()
                 s_pMario->GetX(),
                 s_pMario->GetY() + deathVy);
         }
+
         if (!s_isUnderground)
         {
             s_kuribo.Update((float)s_cameraX);
         }
+
         // ==========================================
-         // 地下へのワープ・帰還判定
-         // ==========================================
+        // 地下へのワープ・帰還判定
+        // ==========================================
         if (s_pMario && !s_isMarioDead && !s_isGoal)
         {
             int centerChipX = (int)(s_pMario->GetX() / StageData::CHIP_SIZE);
@@ -267,6 +359,9 @@ void UpdateInGameScene()
                     if ((underBlockId == 7 || underBlockId == 9) &&
                         centerChipX >= ENTRANCE_PIPE_MIN_X && centerChipX <= ENTRANCE_PIPE_MAX_X)
                     {
+                        // 土管に入る音
+                        PlaySE(SE_PIPEIN);
+
                         s_isUnderground = true;
                         s_stage.SetUnderground(true);
 
@@ -284,12 +379,14 @@ void UpdateInGameScene()
             }
             else
             {
-                // 地下の出口土管（14列目＝0始まりで13）にぴったり触れて「Dキー」または「右キー」を押したら地上へ戻る！
+                // 地下の出口土管に触れて「Dキー」または「右キー」を押したら地上へ戻る
                 if (CheckHitKey(KEY_INPUT_D) != 0 || CheckHitKey(KEY_INPUT_RIGHT) != 0)
                 {
-                    // マリオの右端（GetX() + 16）が土管の左端（13 * CHIP_SIZE）に到達しているか
                     if (s_pMario->GetX() + 16.0f >= (float)(13 * StageData::CHIP_SIZE))
                     {
+                        // 土管から出る音
+                        PlaySE(SE_PIPEIN);
+
                         s_isUnderground = false;
                         s_stage.SetUnderground(false);
 
@@ -308,6 +405,7 @@ void UpdateInGameScene()
                 }
             }
         }
+
         // 奈落に落ちた場合または死亡後に落下した場合はリスポーン
         if (s_pMario->GetY() > 600)
         {
@@ -355,7 +453,9 @@ void UpdateInGameScene()
             s_cameraX = maxCameraX;
         }
     }
+
     s_kuribo.Update((float)s_cameraX);
+
     s_items.erase(
         std::remove_if(s_items.begin(), s_items.end(), [](const Item& item) { return !item.IsAlive(); }),
         s_items.end()
@@ -375,7 +475,6 @@ void DrawInGameScene()
 
     if (s_pMario)
     {
-        
         // ゴールしてお城に入った後（s_goalTimer >= 160）はマリオを描画しない
         if (!(s_isGoal && s_goalTimer >= 160))
         {
@@ -514,35 +613,46 @@ static void CheckCollision()
             if (leftBlockID == 37 ||
                 rightBlockID == 37)
             {
-                // TODO
-                // コインやキノコ生成
-                // 叩いたブロックのX座標（マス目）を取得
                 int targetChipX = (leftBlockID == 37) ? leftHeadX : rightHeadX;
                 s_stage.StartBounce(targetChipX, headY + 1);
 
-                // さっき見つけた関数で、このマス目の中身を判定！
                 ItemType spawnType = GetItemTypeFromBlock(targetChipX, headY + 1);
+
+                // コイン入りブロックならコイン音
+                if (spawnType == ItemType::Coin)
+                {
+                    PlaySE(SE_COIN);
+                }
+                else
+                {
+                    // アイテム入りブロックならブロック音とアイテム出現音
+                    PlaySE(SE_BLOCK);
+                    PlaySE(SE_ITEMAPPEARANCE);
+                }
 
                 // ブロックの1マス上の位置（ピクセル座標）を計算
                 float spawnX = (float)(targetChipX * StageData::CHIP_SIZE);
                 float spawnY = (float)((headY - 1) * StageData::CHIP_SIZE);
 
                 // 種類ごとに画像ハンドルを選んで生成
-                int handle = s_mushroomHandle; // 仮（または種類ごとに分岐）
+                int handle = s_mushroomHandle;
                 switch (spawnType)
                 {
                 case ItemType::Mushroom:
                     handle = s_mushroomHandle;
                     break;
+
                 case ItemType::Flower:
-                    handle = s_flowerHandle[0];   // 用意した画像ハンドル
+                    handle = s_flowerHandle[0];
                     break;
+
                 case ItemType::star:
-                    handle = s_starHandle;     // 用意した画像ハンドル
+                    handle = s_starHandle;
                     break;
+
                 case ItemType::Coin:
                 default:
-                    handle = s_coinHandles[0];     // 用意した画像ハンドル
+                    handle = s_coinHandles[0];
                     break;
                 }
 
@@ -558,6 +668,8 @@ static void CheckCollision()
                     s_stage.BreakBlock(
                         leftHeadX,
                         headY);
+
+                    PlaySE(SE_BLOCKBREAK);
                 }
 
                 if (rightBlockID == 33)
@@ -565,13 +677,24 @@ static void CheckCollision()
                     s_stage.BreakBlock(
                         rightHeadX,
                         headY);
+
+                    PlaySE(SE_BLOCKBREAK);
                 }
             }
             else
             {
                 // チビマリオなら壊れずにポンッと揺れるだけ！
-                if (leftBlockID == 33)  s_stage.StartBounce(leftHeadX, headY + 1);
-                if (rightBlockID == 33) s_stage.StartBounce(rightHeadX, headY + 1);
+                if (leftBlockID == 33)
+                {
+                    s_stage.StartBounce(leftHeadX, headY + 1);
+                    PlaySE(SE_BLOCK);
+                }
+
+                if (rightBlockID == 33)
+                {
+                    s_stage.StartBounce(rightHeadX, headY + 1);
+                    PlaySE(SE_BLOCK);
+                }
             }
         }
     }
@@ -659,6 +782,9 @@ static void CheckCollision()
             {
                 s_pMario->SetMarioState(Mario::SUPER_MARIO);
 
+                // パワーダウン音
+                PlaySE(SE_DEGENERATION);
+
                 // 1.5秒間無敵にする
                 s_marioInvincibleEndTime = GetNowCount() + 1500;
 
@@ -671,6 +797,9 @@ static void CheckCollision()
             else if (s_pMario->marioState == Mario::SUPER_MARIO)
             {
                 s_pMario->SetMarioState(Mario::SMALL_MARIO);
+
+                // パワーダウン音
+                PlaySE(SE_DEGENERATION);
 
                 // 1.5秒間無敵にする
                 s_marioInvincibleEndTime = GetNowCount() + 1500;
@@ -685,6 +814,9 @@ static void CheckCollision()
             {
                 // 死亡状態にする
                 s_isMarioDead = true;
+
+                // 死亡音
+                PlaySE(SE_DEATH);
 
                 // 上方向に跳ねる
                 s_pMario->SetVY(-8.0f);
@@ -703,7 +835,6 @@ static void CheckCollision()
     for (auto& item : s_items)
     {
         if (!item.IsAlive()) continue;
-        if (item.GetType() == ItemType::Coin) continue;
 
         float itemLeft = item.GetX();
         float itemRight = item.GetX() + StageData::CHIP_SIZE;
@@ -711,34 +842,54 @@ static void CheckCollision()
         float itemBottom = item.GetY() + StageData::CHIP_SIZE;
 
         if (marioRight > itemLeft &&
-            marioLeft  < itemRight &&
+            marioLeft < itemRight &&
             marioBottom > itemTop &&
             marioTop < itemBottom)
         {
-            item.OnCollideWithPlayer(); // ※Item.h の消滅関数名に合わせてください
+            ItemType itemType = item.GetType();
 
-            switch (item.GetType())
+            item.OnCollideWithPlayer();
+
+            // コイン取得
+            if (itemType == ItemType::Coin)
+            {
+                PlaySE(SE_COIN);
+                continue;
+            }
+
+            switch (itemType)
             {
             case ItemType::Mushroom:
                 // スーパーマリオ化などの処理
                 if (!s_pMario->IsSuperMario())
                 {
                     s_pMario->SetMarioState(Mario::SUPER_MARIO);
+
+                    // パワーアップ音
+                    PlaySE(SE_POWERUP);
                 }
                 break;
+
             case ItemType::Flower:
                 // ファイアマリオ化などの処理
                 s_pMario->SetMarioState(Mario::FIRE_MARIO);
+
+                // パワーアップ音
+                PlaySE(SE_POWERUP);
                 break;
+
             case ItemType::star:
                 // 無敵化などの処理
+
+                // スター取得音
+                PlaySE(SE_STAR);
                 break;
+
             default:
                 break;
             }
         }
     }
-
 }
 
 //
@@ -753,6 +904,17 @@ void FinalizeInGameScene()
         StopSoundMem(s_bgmHandle);
         DeleteSoundMem(s_bgmHandle);
         s_bgmHandle = -1;
+    }
+
+    // 効果音を解放
+    for (int i = 0; i < SE_MAX; i++)
+    {
+        if (s_seHandles[i] != -1)
+        {
+            StopSoundMem(s_seHandles[i]);
+            DeleteSoundMem(s_seHandles[i]);
+            s_seHandles[i] = -1;
+        }
     }
 
     for (int i = 0; i < 4; ++i)

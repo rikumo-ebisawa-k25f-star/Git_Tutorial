@@ -6,7 +6,10 @@
 #include <vector>
 #include <cmath>
 
-Kuribo::Kuribo() : chipSize(0.0f)
+Kuribo::Kuribo()
+    : chipSize(0.0f),
+    seStepOnHandle(-1),
+    seKickHandle(-1)
 {
     for (int i = 0; i < 3; i++)
         kuriboHandles[i] = -1;
@@ -32,6 +35,13 @@ bool Kuribo::Init(
     Clear();
 
     this->chipSize = chipSize;
+
+    // 効果音
+    seStepOnHandle =
+        LoadSoundMem("assets/assets/Sounds/SE_StepOn.wav");
+
+    seKickHandle =
+        LoadSoundMem("assets/assets/Sounds/SE_Kick.wav");
 
     // クリボー画像
     LoadDivGraph(
@@ -701,6 +711,21 @@ void Kuribo::Clear()
             nokonokoShellHandles[i] = -1;
         }
     }
+
+    // 効果音を解放
+    if (seStepOnHandle != -1)
+    {
+        StopSoundMem(seStepOnHandle);
+        DeleteSoundMem(seStepOnHandle);
+        seStepOnHandle = -1;
+    }
+
+    if (seKickHandle != -1)
+    {
+        StopSoundMem(seKickHandle);
+        DeleteSoundMem(seKickHandle);
+        seKickHandle = -1;
+    }
 }
 
 // プレイヤーとの当たり判定
@@ -754,6 +779,15 @@ int Kuribo::CheckPlayerCollision(
 
                     playerVy = -8.0f;
 
+                    // 踏みつけ音
+                    if (seStepOnHandle != -1)
+                    {
+                        PlaySoundMem(
+                            seStepOnHandle,
+                            DX_PLAYTYPE_BACK
+                        );
+                    }
+
                     return 1;
                 }
 
@@ -775,6 +809,15 @@ int Kuribo::CheckPlayerCollision(
                     data.height = 24;
 
                     playerVy = -8.0f;
+
+                    // 踏みつけ音
+                    if (seStepOnHandle != -1)
+                    {
+                        PlaySoundMem(
+                            seStepOnHandle,
+                            DX_PLAYTYPE_BACK
+                        );
+                    }
 
                     return 1;
                 }
@@ -810,6 +853,15 @@ int Kuribo::CheckPlayerCollision(
                                 data.x + 16.0f) ? 1 : -1;
                     }
 
+                    // 甲羅を蹴る音
+                    if (seKickHandle != -1)
+                    {
+                        PlaySoundMem(
+                            seKickHandle,
+                            DX_PLAYTYPE_BACK
+                        );
+                    }
+
                     return 1;
                 }
 
@@ -820,6 +872,15 @@ int Kuribo::CheckPlayerCollision(
                     data.shellStartTime = GetNowCount();
 
                     playerVy = -8.0f;
+
+                    // 踏みつけ音
+                    if (seStepOnHandle != -1)
+                    {
+                        PlaySoundMem(
+                            seStepOnHandle,
+                            DX_PLAYTYPE_BACK
+                        );
+                    }
 
                     return 1;
                 }
