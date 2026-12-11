@@ -15,7 +15,8 @@ static bool s_prevKeyK = false;
 static StageData s_stage;
 static Mario* s_pMario = nullptr;
 static Kuribo s_kuribo;
-
+static bool s_isGoal = false;
+static int s_goalTimer = 0;
 // 追加：マリオの死亡状態
 static bool s_isMarioDead = false;
 
@@ -110,27 +111,21 @@ void UpdateInGameScene()
     s_coinAnimTimer++;
 
     int coinFrame = (s_flowerAnimTimer / 5) % 4;
-    int flowerFrame = (s_coinAnimTimer / 25) % 4; // 5フレームごとに 0→1→2→3 をループ
+    int flowerFrame = (s_coinAnimTimer / 25) % 4;
 
-    // Kキーの現在の状態を取得（押されていたら true）
     bool currentKeyK = (CheckHitKey(KEY_INPUT_K) != 0);
 
-    // 「今押された && 前のフレームは押されていなかった」＝ 押した瞬間だけ実行！
     if (currentKeyK && !s_prevKeyK)
     {
-        // テスト用の出現位置（カメラ位置 + 200 に出すとスクロール後も画面内に見えます）
         s_items.emplace_back(ItemType::Mushroom, (float)s_cameraX + 200.0f, 200.0f, s_mushroomHandle);
     }
 
-    // 次のフレームのために今回のキー状態を保存
     s_prevKeyK = currentKeyK;
 
-    // 出現中の全アイテムを更新
     for (auto& item : s_items)
     {
         item.Update(1.0f / 60.0f, s_stage);
 
-        // コインなら今のコマの画像ハンドルに差し替える
         if (item.GetType() == ItemType::Coin)
         {
             item.SetGraphHandle(s_coinHandles[coinFrame]);
@@ -144,16 +139,51 @@ void UpdateInGameScene()
 
     if (s_pMario)
     {
-        // マリオが生きている間だけ通常操作と衝突判定を行う
-        if (!s_isMarioDead)
+        // 1. ゴール演出中
+        if (s_isGoal)
+        {
+            s_goalTimer++;
+
+            // ポールを真っ直ぐ滑り降りる
+            s_pMario->SetVX(0.0f);
+            s_pMario->SetVY(3.0f);
+            s_pMario->SetPos(s_pMario->GetX(), s_pMario->GetY() + 3.0f);
+
+            // 地面に着地させる（床判定）
+            int centerX = (int)(s_pMario->GetX() / StageData::CHIP_SIZE);
+            int footY = (int)((s_pMario->GetY() + 2) / StageData::CHIP_SIZE);
+            if (s_stage.IsSolidBlock(centerX, footY))
+            {
+                s_pMario->SetPos(s_pMario->GetX(), (float)(footY * StageData::CHIP_SIZE));
+                s_pMario->SetVY(0.0f);
+                s_pMario->SetGround(true);
+            }
+        }
+        // 2. 通常プレイ中（生存中）
+        else if (!s_isMarioDead)
         {
             s_pMario->Update();
 
             CheckCollision();
+
+            // ゴールポール（ID: 21, 22）との接触判定
+            int centerChipX = (int)(s_pMario->GetX() / StageData::CHIP_SIZE);
+            int bodyMidChipY = (int)((s_pMario->GetY() - s_pMario->GetHeight() / 2.0f) / StageData::CHIP_SIZE);
+
+            int bgId = s_stage.GetBgChip(centerChipX, bodyMidChipY);
+            int blockId = s_stage.GetBlockChip(centerChipX, bodyMidChipY);
+
+            if (bgId == 21 || bgId == 22 || blockId == 21 || blockId == 22)
+            {
+                s_isGoal = true;
+                s_goalTimer = 0;
+                s_pMario->SetVX(0.0f);
+                s_pMario->SetVY(0.0f);
+            }
         }
+        // 3. 死亡演出中
         else
         {
-            // 死亡中は操作を受け付けず、上に跳ねてから落下する
             float deathVy = s_pMario->GetVY();
 
             deathVy += 0.3f;
@@ -168,13 +198,10 @@ void UpdateInGameScene()
         // 奈落に落ちた場合、または死亡後に落下した場合はリスポーン
         if (s_pMario->GetY() > 600)
         {
-            // リスポーン地点
             float respawnX = 100.0f;
             float respawnY = 100.0f;
 
-            // リスポーン地点の地面を探す
             int chipX = (int)(respawnX / StageData::CHIP_SIZE);
-
             int leftX = (int)((respawnX - 12.0f) / StageData::CHIP_SIZE);
             int rightX = (int)((respawnX + 12.0f) / StageData::CHIP_SIZE);
 
@@ -189,40 +216,26 @@ void UpdateInGameScene()
                 }
             }
 
-            // マリオを地面にリスポーン
             s_pMario->SetPos(respawnX, respawnY);
-
             s_pMario->SetVX(0.0f);
             s_pMario->SetVY(0.0f);
             s_pMario->SetGround(true);
 
-            // 敵も初期状態に戻す
             s_kuribo.ResetEnemies();
-
-            // 死亡状態を解除
             s_isMarioDead = false;
-
-            // 無敵時間をリセット
             s_marioInvincibleEndTime = 0;
-
-            // カメラを初期位置に戻す
             s_cameraX = 0;
         }
 
         // カメラ追従
-        s_cameraX =
-            (int)s_pMario->GetX() -
-            SCREEN_WIDTH / 2;
+        s_cameraX = (int)s_pMario->GetX() - SCREEN_WIDTH / 2;
 
         if (s_cameraX < 0)
         {
             s_cameraX = 0;
         }
 
-        int maxCameraX =
-            StageData::MAP_WIDTH *
-            StageData::CHIP_SIZE -
-            SCREEN_WIDTH;
+        int maxCameraX = StageData::MAP_WIDTH * StageData::CHIP_SIZE - SCREEN_WIDTH;
 
         if (s_cameraX > maxCameraX)
         {
@@ -611,6 +624,7 @@ static void CheckCollision()
             }
         }
     }
+
 }
 
 //

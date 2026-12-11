@@ -20,6 +20,7 @@ public:
 
 private:
     Kuribo kuribo;
+    
 };
 
 // インゲームシーンの初期化（CSV読み込みなど）
