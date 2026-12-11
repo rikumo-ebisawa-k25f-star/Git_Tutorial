@@ -7,7 +7,8 @@ class StageData
 {
 public:
     // É}ÉbÉvíËêî
-
+    void SetUnderground(bool isUnderground) { m_isUnderground = isUnderground; }
+    bool IsUnderground() const { return m_isUnderground; }
     static constexpr int MAP_HEIGHT = 16;
     static constexpr int MAP_WIDTH = 224;
     static constexpr int CHIP_SIZE = 32;
@@ -49,7 +50,7 @@ private:
     int m_emptyBlockHandle = -1;
     std::array<int, MAX_CHIP_TYPES> m_chipHandles{};
     std::array<int, 4> m_hatenaHandles{};
-
+    bool m_isUnderground = false;
     int m_animTimer = 0;
     int m_animFrame = 0;
 

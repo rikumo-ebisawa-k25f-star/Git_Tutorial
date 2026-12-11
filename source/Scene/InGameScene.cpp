@@ -1,4 +1,4 @@
-#include "DxLib.h"
+ï»¿#include "DxLib.h"
 #include "InGameScene.h"
 
 #include "../File/StageData.h"
@@ -17,10 +17,16 @@ static Mario* s_pMario = nullptr;
 static Kuribo s_kuribo;
 static bool s_isGoal = false;
 static int s_goalTimer = 0;
-// ’Ç‰ÁFƒ}ƒŠƒI‚Ì€–Só‘Ô
+static bool s_isUnderground = false;
+
+// ã“ã“ã‚’è‡ªåˆ†ã® BlockData.csv ã®åœŸç®¡ã®åˆ—ç•ªå·ï¼ˆ0å§‹ã¾ã‚Šï¼‰ã«åˆã‚ã›ã¦èª¿æ•´ï¼
+static const int ENTRANCE_PIPE_MIN_X = 59; // 4ã¤ç›®ã®åœŸç®¡ã®å·¦ç«¯ï¼ˆExcelã®60åˆ—ç›®ï¼‰
+static const int ENTRANCE_PIPE_MAX_X = 60;
+static const int EXIT_PIPE_X = 163;        // åœ°ä¸Šã¸æˆ»ã‚‹å‡ºå£åœŸç®¡ã®åˆ—
+//ãƒãƒªã‚ªã®æ­»äº¡çŠ¶æ…‹
 static bool s_isMarioDead = false;
 
-// ’Ç‰ÁFƒ}ƒŠƒI‚Ì–³“GŠÔI—¹
+//ãƒãƒªã‚ªã®ç„¡æ•µæ™‚é–“çµ‚äº†æ™‚åˆ»
 static int s_marioInvincibleEndTime = 0;
 
 static void CheckCollision();
@@ -45,23 +51,24 @@ static ItemType GetItemTypeFromBlock(int chipX, int chipY)
 #define SCREEN_WIDTH 512
 
 //-------------------------------------------------
-// ‰Šú‰»
+// åˆæœŸåŒ–
 //-------------------------------------------------
 
 bool InitInGameScene()
 {
     s_cameraX = 0;
     s_items.clear();
-
-    // ’Ç‰ÁF€–Só‘Ô‚ğ‰Šú‰»
+    s_isUnderground = false;
+    s_stage.SetUnderground(false);
+    // è¿½åŠ ï¼šæ­»äº¡çŠ¶æ…‹ã‚’åˆæœŸåŒ–
     s_isMarioDead = false;
 
-    // ’Ç‰ÁF–³“GŠÔ‚ğ‰Šú‰»
+    // è¿½åŠ ï¼šç„¡æ•µæ™‚é–“ã‚’åˆæœŸåŒ–
     s_marioInvincibleEndTime = 0;
 
     s_mushroomHandle = LoadGraph("assets/assets/Images/Item/mushroom.png");
-    LoadDivGraph("assets/assets/Images/Item/flower.png", 4, 4, 1, 32, 32, s_flowerHandle);  // © ƒtƒ‰ƒ[‚Ì‰æ‘œŠi”[êŠ
-    s_starHandle = LoadGraph("assets/assets/Images/Item/star.png");     // © ƒXƒ^[‚Ì‰æ‘œŠi”[êŠ
+    LoadDivGraph("assets/assets/Images/Item/flower.png", 4, 4, 1, 32, 32, s_flowerHandle);  // â† ãƒ•ãƒ©ãƒ¯ãƒ¼ã®ç”»åƒæ ¼ç´å ´æ‰€
+    s_starHandle = LoadGraph("assets/assets/Images/Item/star.png");     // â† ã‚¹ã‚¿ãƒ¼ã®ç”»åƒæ ¼ç´å ´æ‰€
     LoadDivGraph("assets/assets/Images/Item/coin.png", 4, 4, 1, 32, 32, s_coinHandles);
 
     if (!s_stage.LoadBgCSV(
@@ -97,7 +104,7 @@ bool InitInGameScene()
 }
 
 //
-// XV
+// æ›´æ–°
 //
 
 void UpdateInGameScene()
@@ -139,17 +146,17 @@ void UpdateInGameScene()
 
     if (s_pMario)
     {
-        // 1. ƒS[ƒ‹‰‰o’†
+        // 1. ã‚´ãƒ¼ãƒ«æ¼”å‡ºä¸­
         if (s_isGoal)
         {
             s_goalTimer++;
 
-            // ƒ|[ƒ‹‚ğ^‚Á’¼‚®ŠŠ‚è~‚è‚é
+            // ãƒãƒ¼ãƒ«ã‚’çœŸã£ç›´ãæ»‘ã‚Šé™ã‚Šã‚‹
             s_pMario->SetVX(0.0f);
             s_pMario->SetVY(3.0f);
             s_pMario->SetPos(s_pMario->GetX(), s_pMario->GetY() + 3.0f);
 
-            // ’n–Ê‚É’…’n‚³‚¹‚éi°”»’èj
+            // åœ°é¢ã«ç€åœ°ã•ã›ã‚‹ï¼ˆåºŠåˆ¤å®šï¼‰
             int centerX = (int)(s_pMario->GetX() / StageData::CHIP_SIZE);
             int footY = (int)((s_pMario->GetY() + 2) / StageData::CHIP_SIZE);
             if (s_stage.IsSolidBlock(centerX, footY))
@@ -159,14 +166,14 @@ void UpdateInGameScene()
                 s_pMario->SetGround(true);
             }
         }
-        // 2. ’ÊíƒvƒŒƒC’†i¶‘¶’†j
+        // 2. é€šå¸¸ãƒ—ãƒ¬ã‚¤ä¸­ï¼ˆç”Ÿå­˜ä¸­ï¼‰
         else if (!s_isMarioDead)
         {
             s_pMario->Update();
 
             CheckCollision();
 
-            // ƒS[ƒ‹ƒ|[ƒ‹iID: 21, 22j‚Æ‚ÌÚG”»’è
+            // ã‚´ãƒ¼ãƒ«ãƒãƒ¼ãƒ«ï¼ˆID: 21, 22ï¼‰ã¨ã®æ¥è§¦åˆ¤å®š
             int centerChipX = (int)(s_pMario->GetX() / StageData::CHIP_SIZE);
             int bodyMidChipY = (int)((s_pMario->GetY() - s_pMario->GetHeight() / 2.0f) / StageData::CHIP_SIZE);
 
@@ -181,7 +188,7 @@ void UpdateInGameScene()
                 s_pMario->SetVY(0.0f);
             }
         }
-        // 3. €–S‰‰o’†
+        // 3. æ­»äº¡æ¼”å‡ºä¸­
         else
         {
             float deathVy = s_pMario->GetVY();
@@ -194,8 +201,81 @@ void UpdateInGameScene()
                 s_pMario->GetX(),
                 s_pMario->GetY() + deathVy);
         }
+        if (!s_isUnderground)
+        {
+            s_kuribo.Update((float)s_cameraX);
+        }
+        // ==========================================
+            // åœ°ä¸‹ã¸ã®ãƒ¯ãƒ¼ãƒ—åˆ¤å®š
+            // ==========================================
+        if (s_pMario && !s_isMarioDead && !s_isGoal)
+        {
+            int centerChipX = (int)(s_pMario->GetX() / StageData::CHIP_SIZE);
+            int bodyMidChipY = (int)((s_pMario->GetY() - s_pMario->GetHeight() / 2.0f) / StageData::CHIP_SIZE);
+            if (!s_isUnderground)
+            {
+                // åœŸç®¡ã®ä¸Šã§ä¸‹ã‚­ã‚’æŠ¼ã—ãŸã‚‰åœ°ä¸‹ã¸ãƒ¯ãƒ¼ãƒ—
+                if (CheckHitKey(KEY_INPUT_S) != 0)
+                {
+                    int footY = (int)((s_pMario->GetY() + 2) / StageData::CHIP_SIZE);
+                    int underBlockId = s_stage.GetBlockChip(centerChipX, footY);
 
-        // “Ş—‚É—‚¿‚½ê‡A‚Ü‚½‚Í€–SŒã‚É—‰º‚µ‚½ê‡‚ÍƒŠƒXƒ|[ƒ“
+                    // è¶³å…ƒãŒåœŸç®¡ã®ä¸Šéƒ¨ã‹ã¤ã€å…¥ã‚Šå£åœŸç®¡ã®Xç¯„å›²å†…ãªã‚‰ãƒ¯ãƒ¼ãƒ—
+                    if ((underBlockId == 7 || underBlockId == 9) &&
+                        centerChipX >= ENTRANCE_PIPE_MIN_X && centerChipX <= ENTRANCE_PIPE_MAX_X)
+                    {
+                        s_isUnderground = true;
+                        s_stage.SetUnderground(true);
+
+                        // åœ°ä¸‹CSVã‚’èª­ã¿è¾¼ã‚€
+                        s_stage.LoadBgCSV("assets/assets/Data/UndergroundBg.csv");
+                        s_stage.LoadBlockCSV("assets/assets/Data/UndergroundBlock.csv");
+
+                        // åœ°ä¸‹ã®ã‚¹ã‚¿ãƒ¼ãƒˆåœ°ç‚¹ï¼ˆå·¦ä¸Šã‹ã‚‰è½ä¸‹é–‹å§‹ï¼‰ã¸ç§»å‹•
+                        s_pMario->SetPos(64.0f, 64.0f);
+                        s_pMario->SetVX(0.0f);
+                        s_pMario->SetVY(0.0f);
+                        s_items.clear();
+                    }
+                }
+            }
+        }
+        // ==========================================
+        // åœ°ä¸Šã¸ã®å¸°é‚„åˆ¤å®š
+        // ==========================================
+        else
+        {
+            // åœ°ä¸‹ã®å‡ºå£åœŸç®¡ï¼ˆ13ã€œ14åˆ—ç›®ä»˜è¿‘ï¼‰ã«è§¦ã‚Œã¦ã‚’æŠ¼ã—ãŸã‚‰åœ°ä¸Šã¸æˆ»ã‚‹ï¼
+            if (CheckHitKey(KEY_INPUT_RIGHT) != 0)
+            {
+                int bodyMidChipY = (int)((s_pMario->GetY() - s_pMario->GetHeight() / 2.0f) / StageData::CHIP_SIZE);
+                int rightChipX = (int)((s_pMario->GetX() + 18) / StageData::CHIP_SIZE);
+                int rightBlockId = s_stage.GetBlockChip(rightChipX, bodyMidChipY);
+
+                if (rightBlockId == 8 || rightBlockId == 9 || rightBlockId == 10 || rightBlockId == 11)
+                {
+                    s_isUnderground = false;
+                    s_stage.SetUnderground(false);
+
+                    // åœ°ä¸Šã®CSVã«æˆ»ã™
+                    s_stage.LoadBgCSV("assets/assets/Data/BackGroundData (1).csv");
+                    s_stage.LoadBlockCSV("assets/assets/Data/BlockData.csv");
+
+                    // åœ°ä¸Šã®å‡ºå£åœŸç®¡ã®ä¸Šã¸ç§»å‹•ï¼ˆåœ°é¢ã‹ã‚‰å°‘ã—ä¸Šã®ä½ç½®ï¼‰
+                    float exitX = (float)(EXIT_PIPE_X * StageData::CHIP_SIZE + 16);
+                    float exitY = (float)(10 * StageData::CHIP_SIZE);
+                    s_pMario->SetPos(exitX, exitY);
+                    s_pMario->SetVX(0.0f);
+                    s_pMario->SetVY(0.0f);
+                    s_items.clear();
+                }
+            }
+        }
+        if (!s_isUnderground)
+        {
+            s_kuribo.Draw((float)s_cameraX);
+        }
+        // å¥ˆè½ã«è½ã¡ãŸå ´åˆã¾ãŸã¯æ­»äº¡å¾Œã«è½ä¸‹ã—ãŸå ´åˆã¯ãƒªã‚¹ãƒãƒ¼ãƒ³
         if (s_pMario->GetY() > 600)
         {
             float respawnX = 100.0f;
@@ -227,7 +307,7 @@ void UpdateInGameScene()
             s_cameraX = 0;
         }
 
-        // ƒJƒƒ‰’Ç]
+        // ã‚«ãƒ¡ãƒ©è¿½å¾“
         s_cameraX = (int)s_pMario->GetX() - SCREEN_WIDTH / 2;
 
         if (s_cameraX < 0)
@@ -252,7 +332,7 @@ void UpdateInGameScene()
 }
 
 //
-// •`‰æ
+// æç”»
 //
 
 void DrawInGameScene()
@@ -263,7 +343,7 @@ void DrawInGameScene()
 
     if (s_pMario)
     {
-        // –³“GŠÔ’†‚Íƒ}ƒŠƒI‚ğƒ`ƒJƒ`ƒJ‚³‚¹‚é
+        // ç„¡æ•µæ™‚é–“ä¸­ã¯ãƒãƒªã‚ªã‚’ãƒã‚«ãƒã‚«ã•ã›ã‚‹
         int now = GetNowCount();
 
         if (now >= s_marioInvincibleEndTime ||
@@ -283,7 +363,7 @@ void DrawInGameScene()
 }
 
 //
- // Õ“Ë”»’è
+ // è¡çªåˆ¤å®š
 //
 
 static void CheckCollision()
@@ -294,7 +374,7 @@ static void CheckCollision()
     }
 
     //-----------------------------------
-    // ¶‰E‚Ì•Ç”»’è
+    // å·¦å³ã®å£åˆ¤å®š
     //-----------------------------------
 
     int leftWallX =
@@ -317,7 +397,7 @@ static void CheckCollision()
             (s_pMario->GetY() - 4)
             / StageData::CHIP_SIZE);
 
-    // ¶•Ç
+    // å·¦å£
     if (s_pMario->GetVX() < 0)
     {
         bool hitLeftWall =
@@ -338,7 +418,7 @@ static void CheckCollision()
         }
     }
 
-    // ‰E•Ç
+    // å³å£
     if (s_pMario->GetVX() > 0)
     {
         bool hitRightWall =
@@ -360,7 +440,7 @@ static void CheckCollision()
     }
 
     //-----------------------------------
-    // “Vˆä”»’è
+    // å¤©äº•åˆ¤å®š
     //-----------------------------------
 
     if (s_pMario->GetVY() < 0)
@@ -396,39 +476,39 @@ static void CheckCollision()
                     rightHeadX,
                     headY);
 
-            // ƒnƒeƒiƒuƒƒbƒN
+            // ãƒãƒ†ãƒŠãƒ–ãƒ­ãƒƒã‚¯
             if (leftBlockID == 37 ||
                 rightBlockID == 37)
             {
                 // TODO
-                // ƒRƒCƒ“‚âƒLƒmƒR¶¬
-                // ’@‚¢‚½ƒuƒƒbƒN‚ÌXÀ•Wiƒ}ƒX–Új‚ğæ“¾
+                // ã‚³ã‚¤ãƒ³ã‚„ã‚­ãƒã‚³ç”Ÿæˆ
+                // å©ã„ãŸãƒ–ãƒ­ãƒƒã‚¯ã®Xåº§æ¨™ï¼ˆãƒã‚¹ç›®ï¼‰ã‚’å–å¾—
                 int targetChipX = (leftBlockID == 37) ? leftHeadX : rightHeadX;
                 s_stage.StartBounce(targetChipX, headY + 1);
 
-                // ‚³‚Á‚«Œ©‚Â‚¯‚½ŠÖ”‚ÅA‚±‚Ìƒ}ƒX–Ú‚Ì’†g‚ğ”»’èI
+                // ã•ã£ãè¦‹ã¤ã‘ãŸé–¢æ•°ã§ã€ã“ã®ãƒã‚¹ç›®ã®ä¸­èº«ã‚’åˆ¤å®šï¼
                 ItemType spawnType = GetItemTypeFromBlock(targetChipX, headY + 1);
 
-                // ƒuƒƒbƒN‚Ì1ƒ}ƒXã‚ÌˆÊ’uiƒsƒNƒZƒ‹À•Wj‚ğŒvZ
+                // ãƒ–ãƒ­ãƒƒã‚¯ã®1ãƒã‚¹ä¸Šã®ä½ç½®ï¼ˆãƒ”ã‚¯ã‚»ãƒ«åº§æ¨™ï¼‰ã‚’è¨ˆç®—
                 float spawnX = (float)(targetChipX * StageData::CHIP_SIZE);
                 float spawnY = (float)((headY - 1) * StageData::CHIP_SIZE);
 
-                // í—Ş‚²‚Æ‚É‰æ‘œƒnƒ“ƒhƒ‹‚ğ‘I‚ñ‚Å¶¬
-                int handle = s_mushroomHandle; // ‰¼i‚Ü‚½‚Íí—Ş‚²‚Æ‚É•ªŠòj
+                // ç¨®é¡ã”ã¨ã«ç”»åƒãƒãƒ³ãƒ‰ãƒ«ã‚’é¸ã‚“ã§ç”Ÿæˆ
+                int handle = s_mushroomHandle; // ä»®ï¼ˆã¾ãŸã¯ç¨®é¡ã”ã¨ã«åˆ†å²ï¼‰
                 switch (spawnType)
                 {
                 case ItemType::Mushroom:
                     handle = s_mushroomHandle;
                     break;
                 case ItemType::Flower:
-                    handle = s_flowerHandle[0];   // —pˆÓ‚µ‚½‰æ‘œƒnƒ“ƒhƒ‹
+                    handle = s_flowerHandle[0];   // ç”¨æ„ã—ãŸç”»åƒãƒãƒ³ãƒ‰ãƒ«
                     break;
                 case ItemType::star:
-                    handle = s_starHandle;     // —pˆÓ‚µ‚½‰æ‘œƒnƒ“ƒhƒ‹
+                    handle = s_starHandle;     // ç”¨æ„ã—ãŸç”»åƒãƒãƒ³ãƒ‰ãƒ«
                     break;
                 case ItemType::Coin:
                 default:
-                    handle = s_coinHandles[0];     // —pˆÓ‚µ‚½‰æ‘œƒnƒ“ƒhƒ‹
+                    handle = s_coinHandles[0];     // ç”¨æ„ã—ãŸç”»åƒãƒãƒ³ãƒ‰ãƒ«
                     break;
                 }
 
@@ -436,7 +516,7 @@ static void CheckCollision()
                 s_stage.ChangeBlock(targetChipX, headY + 1, 38);
             }
 
-            // ƒX[ƒp[ƒ}ƒŠƒI‚È‚çƒŒƒ“ƒK‚ğ”j‰ó
+            // ã‚¹ãƒ¼ãƒ‘ãƒ¼ãƒãƒªã‚ªãªã‚‰ãƒ¬ãƒ³ã‚¬ã‚’ç ´å£Š
             if (s_pMario->IsSuperMario())
             {
                 if (leftBlockID == 33)
@@ -455,7 +535,7 @@ static void CheckCollision()
             }
             else
             {
-                // ƒ`ƒrƒ}ƒŠƒI‚È‚ç‰ó‚ê‚¸‚Éƒ|ƒ“ƒb‚Æ—h‚ê‚é‚¾‚¯I
+                // ãƒãƒ“ãƒãƒªã‚ªãªã‚‰å£Šã‚Œãšã«ãƒãƒ³ãƒƒã¨æºã‚Œã‚‹ã ã‘ï¼
                 if (leftBlockID == 33)  s_stage.StartBounce(leftHeadX, headY + 1);
                 if (rightBlockID == 33) s_stage.StartBounce(rightHeadX, headY + 1);
             }
@@ -463,7 +543,7 @@ static void CheckCollision()
     }
 
     //-----------------------------------
-    // °”»’è
+    // åºŠåˆ¤å®š
     //-----------------------------------
 
     if (s_pMario->GetVY() >= 0)
@@ -510,12 +590,12 @@ static void CheckCollision()
     }
 
     //-----------------------------------
-    // “G‚Æ‚Ì“–‚½‚è”»’è
+    // æ•µã¨ã®å½“ãŸã‚Šåˆ¤å®š
     //-----------------------------------
 
     float playerVy = s_pMario->GetVY();
 
-    // ƒ}ƒŠƒI‚Ìó‘Ô‚É‡‚í‚¹‚Ä“–‚½‚è”»’è‚Ì‚‚³‚ğ•ÏX
+    // ãƒãƒªã‚ªã®çŠ¶æ…‹ã«åˆã‚ã›ã¦å½“ãŸã‚Šåˆ¤å®šã®é«˜ã•ã‚’å¤‰æ›´
     int playerHeight = s_pMario->GetHeight();
 
     float playerTop =
@@ -529,53 +609,53 @@ static void CheckCollision()
         playerVy
     );
 
-    // “¥‚İ‚Â‚¯¬Œ÷
+    // è¸ã¿ã¤ã‘æˆåŠŸ
     if (collision == 1)
     {
         s_pMario->SetVY(playerVy);
     }
-    // ‰¡‚©‚ç“G‚ÉÚG
+    // æ¨ªã‹ã‚‰æ•µã«æ¥è§¦
     else if (collision == 2)
     {
-        // –³“GŠÔ’†‚Íƒ_ƒ[ƒW‚ğó‚¯‚È‚¢
+        // ç„¡æ•µæ™‚é–“ä¸­ã¯ãƒ€ãƒ¡ãƒ¼ã‚¸ã‚’å—ã‘ãªã„
         if (GetNowCount() >= s_marioInvincibleEndTime)
         {
-            // ƒtƒ@ƒCƒAƒ}ƒŠƒI‚È‚çƒX[ƒp[ƒ}ƒŠƒI‚É–ß‚é
+            // ãƒ•ã‚¡ã‚¤ã‚¢ãƒãƒªã‚ªãªã‚‰ã‚¹ãƒ¼ãƒ‘ãƒ¼ãƒãƒªã‚ªã«æˆ»ã‚‹
             if (s_pMario->marioState == Mario::FIRE_MARIO)
             {
                 s_pMario->SetMarioState(Mario::SUPER_MARIO);
 
-                // 1.5•bŠÔ–³“G‚É‚·‚é
+                // 1.5ç§’é–“ç„¡æ•µã«ã™ã‚‹
                 s_marioInvincibleEndTime = GetNowCount() + 1500;
 
-                // ƒ_ƒ[ƒW‚É­‚µ’µ‚Ë‚é
+                // ãƒ€ãƒ¡ãƒ¼ã‚¸æ™‚ã«å°‘ã—è·³ã­ã‚‹
                 s_pMario->SetVY(-6.0f);
                 s_pMario->SetVX(0.0f);
                 s_pMario->SetGround(false);
             }
-            // ƒX[ƒp[ƒ}ƒŠƒI‚È‚çƒ`ƒrƒ}ƒŠƒI‚É–ß‚é
+            // ã‚¹ãƒ¼ãƒ‘ãƒ¼ãƒãƒªã‚ªãªã‚‰ãƒãƒ“ãƒãƒªã‚ªã«æˆ»ã‚‹
             else if (s_pMario->marioState == Mario::SUPER_MARIO)
             {
                 s_pMario->SetMarioState(Mario::SMALL_MARIO);
 
-                // 1.5•bŠÔ–³“G‚É‚·‚é
+                // 1.5ç§’é–“ç„¡æ•µã«ã™ã‚‹
                 s_marioInvincibleEndTime = GetNowCount() + 1500;
 
-                // ƒ_ƒ[ƒW‚É­‚µ’µ‚Ë‚é
+                // ãƒ€ãƒ¡ãƒ¼ã‚¸æ™‚ã«å°‘ã—è·³ã­ã‚‹
                 s_pMario->SetVY(-6.0f);
                 s_pMario->SetVX(0.0f);
                 s_pMario->SetGround(false);
             }
-            // ƒ`ƒrƒ}ƒŠƒI‚È‚ç€–S
+            // ãƒãƒ“ãƒãƒªã‚ªãªã‚‰æ­»äº¡
             else
             {
-                // €–Só‘Ô‚É‚·‚é
+                // æ­»äº¡çŠ¶æ…‹ã«ã™ã‚‹
                 s_isMarioDead = true;
 
-                // ã•ûŒü‚É’µ‚Ë‚é
+                // ä¸Šæ–¹å‘ã«è·³ã­ã‚‹
                 s_pMario->SetVY(-8.0f);
 
-                // ‰¡•ûŒü‚ÌˆÚ“®‚ğ~‚ß‚é
+                // æ¨ªæ–¹å‘ã®ç§»å‹•ã‚’æ­¢ã‚ã‚‹
                 s_pMario->SetVX(0.0f);
             }
         }
@@ -601,23 +681,23 @@ static void CheckCollision()
             marioBottom > itemTop &&
             marioTop < itemBottom)
         {
-            item.OnCollideWithPlayer(); // ¦Item.h ‚ÌÁ–ÅŠÖ”–¼‚É‡‚í‚¹‚Ä‚­‚¾‚³‚¢
+            item.OnCollideWithPlayer(); // â€»Item.h ã®æ¶ˆæ»…é–¢æ•°åã«åˆã‚ã›ã¦ãã ã•ã„
 
             switch (item.GetType())
             {
             case ItemType::Mushroom:
-                // ƒX[ƒp[ƒ}ƒŠƒI‰»‚È‚Ç‚Ìˆ—
+                // ã‚¹ãƒ¼ãƒ‘ãƒ¼ãƒãƒªã‚ªåŒ–ãªã©ã®å‡¦ç†
                 if (!s_pMario->IsSuperMario())
                 {
                     s_pMario->SetMarioState(Mario::SUPER_MARIO);
                 }
                 break;
             case ItemType::Flower:
-                // ƒtƒ@ƒCƒAƒ}ƒŠƒI‰»‚È‚Ç‚Ìˆ—
+                // ãƒ•ã‚¡ã‚¤ã‚¢ãƒãƒªã‚ªåŒ–ãªã©ã®å‡¦ç†
                 s_pMario->SetMarioState(Mario::FIRE_MARIO);
                 break;
             case ItemType::star:
-                // –³“G‰»‚È‚Ç‚Ìˆ—
+                // ç„¡æ•µåŒ–ãªã©ã®å‡¦ç†
                 break;
             default:
                 break;
@@ -628,7 +708,7 @@ static void CheckCollision()
 }
 
 //
-// I—¹
+// çµ‚äº†
 //
 
 void FinalizeInGameScene()
@@ -668,9 +748,9 @@ void FinalizeInGameScene()
 
     s_stage.UnloadMapImages();
 
-    // ’Ç‰ÁF€–Só‘Ô‚ğƒŠƒZƒbƒg
+    // è¿½åŠ ï¼šæ­»äº¡çŠ¶æ…‹ã‚’ãƒªã‚»ãƒƒãƒˆ
     s_isMarioDead = false;
 
-    // ’Ç‰ÁF–³“GŠÔ‚ğƒŠƒZƒbƒg
+    // è¿½åŠ ï¼šç„¡æ•µæ™‚é–“ã‚’ãƒªã‚»ãƒƒãƒˆ
     s_marioInvincibleEndTime = 0;
 }

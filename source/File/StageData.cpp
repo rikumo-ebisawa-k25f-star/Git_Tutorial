@@ -106,7 +106,11 @@ bool StageData::LoadMapImages()
     LoadDivGraph("assets/assets/Images/Block/hatena.png", 4, 4, 1, CHIP_SIZE, CHIP_SIZE, m_hatenaHandles.data());//ハテナブロック
     m_chipHandles[38] = LoadGraph("assets/assets/Images/Block/kara_block.png"); // ★空ブロック（ID: 38）
     m_chipHandles[40] = LoadGraph("assets/assets/Images/siro1.png");
-
+    m_chipHandles[42] = LoadGraph("assets/assets/Images/Block/blackblock.png");
+    m_chipHandles[43] = LoadGraph("assets/assets/Images/yokodokan_left_down.png");
+    m_chipHandles[44] = LoadGraph("assets/assets/Images/yokodokan_left_up.png");
+    m_chipHandles[45] = LoadGraph("assets/assets/Images/yokodokan_middle_down.png");
+    m_chipHandles[46] = LoadGraph("assets/assets/Images/yokodokan_middle_up.png");
     return true;
 
 }
@@ -173,15 +177,14 @@ void StageData::DrawMap(int cameraX, int screenWidth) const
     const unsigned int blockFallbackColor = GetColor(0, 200, 0);
 
     // 1パス目：まず「空（24番）」を全マスに敷き詰める（sora.png の色をそのまま使う）
-    for (int y = 0; y < MAP_HEIGHT; ++y)
+    if (!m_isUnderground && m_chipHandles[24] != -1)
     {
-        for (int x = startX; x <= endX; ++x)
+        for (int y = 0; y < MAP_HEIGHT; ++y)
         {
-            int drawX = x * CHIP_SIZE - cameraX;
-            int drawY = (y - 1) * CHIP_SIZE;
-
-            if (m_chipHandles[24] != -1)
+            for (int x = startX; x <= endX; ++x)
             {
+                int drawX = x * CHIP_SIZE - cameraX;
+                int drawY = (y - 1) * CHIP_SIZE;
                 DrawGraph(drawX, drawY, m_chipHandles[24], TRUE);
             }
         }
