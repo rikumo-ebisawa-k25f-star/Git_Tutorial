@@ -101,4 +101,5 @@ private:
     const float crouchDecel = 0.08f;
 
     bool isSuperMario = false;
+    bool isDead;
 };
