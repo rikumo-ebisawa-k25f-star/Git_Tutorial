@@ -712,75 +712,12 @@ int Kuribo::CheckPlayerCollision(
     int playerH,
     float& playerVy)
 {
-    // ƒvƒŒƒCƒ„[‚Ì“–‚½‚è”»’è
-    float pLeft = playerX + 4.0f;
-    float pRight = playerX + playerW - 4.0f;
-    float pTop = playerY + 4.0f;
-    float pBottom = playerY + playerH;
-
-    // ’â~’†‚Ìb—…‚ğÅ—Dæ‚Å”»’è
-    // ‚Ù‚©‚Ì“G‚Æd‚È‚Á‚Ä‚¢‚Ä‚àAæ‚Éb—…‚ğR‚é
     for (EnemyData& data : enemyDataList)
     {
         if (data.isDead ||
             !data.isActive ||
             data.isSquashed ||
             data.isFalling)
-            continue;
-
-        if (data.type != 55 || data.shellState != 1)
-            continue;
-        printfDx("shellState = %d\n", data.shellState);
-
-        float eLeft = data.x + 4.0f;
-        float eRight = data.x + 28.0f;
-        float eTop = data.y + 4.0f;
-        float eBottom = data.y + data.height;
-
-        if (pLeft < eRight &&
-            pRight > eLeft &&
-            pTop < eBottom &&
-            pBottom > eTop)
-        {
-            // ƒ}ƒŠƒI‚ÌˆÊ’u‚É‰‚¶‚Äb—…‚ğR‚é•ûŒü‚ğŒˆ‚ß‚é
-            float playerCenter =
-                playerX + playerW * 0.5f;
-
-            float shellCenter =
-                data.x + 16.0f;
-
-            data.dir =
-                (playerCenter >= shellCenter) ? 1 : -1;
-            printfDx("STOP SHELL HIT!\n");
-            data.shellState = 2;
-            data.shellStartTime = GetNowCount();
-
-            // ã‚©‚ç“¥‚ñ‚¾ê‡‚Í’µ‚Ë‚é
-            bool stomp =
-                playerVy > 0.0f &&
-                (pBottom - playerVy) <=
-                (data.y + data.height * 0.5f);
-
-            if (stomp)
-            {
-                playerVy = -8.0f;
-            }
-
-            return 1;
-        }
-    }
-
-    // ’Êí‚Ì“G‚Æ“]‚ª‚éb—…‚Ì”»’è
-    for (EnemyData& data : enemyDataList)
-    {
-        if (data.isDead ||
-            !data.isActive ||
-            data.isSquashed ||
-            data.isFalling)
-            continue;
-
-        // ’â~’†‚Ìb—…‚Íã‚Ìƒ‹[ƒv‚Å”»’èÏ‚İ
-        if (data.type == 55 && data.shellState == 1)
             continue;
 
         // “G‚Ì“–‚½‚è”»’è
@@ -788,6 +725,12 @@ int Kuribo::CheckPlayerCollision(
         float eRight = data.x + 28.0f;
         float eTop = data.y + 4.0f;
         float eBottom = data.y + data.height;
+
+        // ƒvƒŒƒCƒ„[‚Ì“–‚½‚è”»’è
+        float pLeft = playerX + 4.0f;
+        float pRight = playerX + playerW - 4.0f;
+        float pTop = playerY + 4.0f;
+        float pBottom = playerY + playerH;
 
         // d‚È‚è”»’è
         if (pLeft < eRight &&
@@ -832,6 +775,40 @@ int Kuribo::CheckPlayerCollision(
                     data.height = 24;
 
                     playerVy = -8.0f;
+
+                    return 1;
+                }
+
+                // ’â~’†‚Ìb—…
+                if (data.shellState == 1)
+                {
+                    if (stomp)
+                    {
+                        // ƒ}ƒŠƒI‚ªb—…‚Ì‰E‘¤‚È‚ç‰EA
+                        // ¶‘¤‚È‚ç¶‚É“]‚ª‚·
+                        float playerCenter =
+                            playerX + playerW * 0.5f;
+
+                        float shellCenter =
+                            data.x + 16.0f;
+
+                        data.dir =
+                            (playerCenter >= shellCenter) ? 1 : -1;
+
+                        data.shellState = 2;
+                        data.shellStartTime = GetNowCount();
+
+                        playerVy = -8.0f;
+                    }
+                    else
+                    {
+                        // ‰¡‚©‚çG‚ê‚½ê‡‚Í”½‘Î•ûŒü‚ÖR‚é
+                        data.shellState = 2;
+
+                        data.dir =
+                            (playerX + playerW * 0.5f <
+                                data.x + 16.0f) ? 1 : -1;
+                    }
 
                     return 1;
                 }
