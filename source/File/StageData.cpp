@@ -279,3 +279,12 @@ void StageData::ChangeBlock(int chipX, int chipY, int newBlockID)
     }
     m_blockData[chipY][chipX] = newBlockID;
 }
+int StageData::GetBgChip(int x, int y) const
+{
+    int targetY = y + 1;
+    if (x < 0 || x >= MAP_WIDTH || targetY < 0 || targetY >= MAP_HEIGHT)
+    {
+        return 0;
+    }
+    return m_bgData[targetY][x];
+}

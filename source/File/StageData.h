@@ -7,6 +7,7 @@ class StageData
 {
 public:
     // マップ定数
+
     static constexpr int MAP_HEIGHT = 16;
     static constexpr int MAP_WIDTH = 224;
     static constexpr int CHIP_SIZE = 32;
@@ -14,7 +15,7 @@ public:
     bool IsSolidBlock(int chipX, int chipY) const;
     // 2次元配列の型エイリアス
     using MapGrid = std::array<std::array<int, MAP_WIDTH>, MAP_HEIGHT>;
-
+    int GetBgChip(int x, int y) const;
 public:
     StageData();
     ~StageData();
