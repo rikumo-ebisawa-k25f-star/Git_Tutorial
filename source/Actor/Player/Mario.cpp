@@ -472,3 +472,7 @@ int Mario::GetHeight() const
 
     return 32;
 }
+void Mario::SetMarioState(MarioState state)
+{
+    marioState = state;
+}

@@ -21,6 +21,7 @@ static Kuribo s_kuribo;
 static bool s_isMarioDead = false;
 
 static void CheckCollision();
+
 static ItemType GetItemTypeFromBlock(int chipX, int chipY)
 {
     if (chipX == 23 && chipY == 10)
@@ -53,9 +54,9 @@ bool InitInGameScene()
     s_isMarioDead = false;
 
     s_mushroomHandle = LoadGraph("assets/assets/Images/Item/mushroom.png");
-    s_flowerHandle[0] = LoadDivGraph("assets/assets/Images/Item/flower.png", 4, 4, 1, 32, 32, s_flowerHandle);  // ← フラワーの画像格納場所
+    LoadDivGraph("assets/assets/Images/Item/flower.png", 4, 4, 1, 32, 32, s_flowerHandle);  // ← フラワーの画像格納場所
     s_starHandle = LoadGraph("assets/assets/Images/Item/star.png");     // ← スターの画像格納場所
-    s_coinHandles[0] = LoadDivGraph("assets/assets/Images/Item/coin.png", 4, 4, 1, 32, 32, s_coinHandles);
+    LoadDivGraph("assets/assets/Images/Item/coin.png", 4, 4, 1, 32, 32, s_coinHandles);
 
     if (!s_stage.LoadBgCSV(
         "assets/assets/Data/BackGroundData (1).csv"))
@@ -488,6 +489,49 @@ static void CheckCollision()
         // 横方向の移動を止める
         s_pMario->SetVX(0.0f);
     }
+    float marioLeft = s_pMario->GetX() - 16.0f;
+    float marioRight = s_pMario->GetX() + 16.0f;
+    float marioTop = s_pMario->GetY() - s_pMario->GetHeight();
+    float marioBottom = s_pMario->GetY();
+
+    for (auto& item : s_items)
+    {
+        if (!item.IsAlive()) continue;
+        if (item.GetType() == ItemType::Coin) continue;
+
+        float itemLeft = item.GetX();
+        float itemRight = item.GetX() + StageData::CHIP_SIZE;
+        float itemTop = item.GetY();
+        float itemBottom = item.GetY() + StageData::CHIP_SIZE;
+
+        if (marioRight > itemLeft &&
+            marioLeft  < itemRight &&
+            marioBottom > itemTop &&
+            marioTop < itemBottom)
+        {
+            item.OnCollideWithPlayer(); // ※Item.h の消滅関数名に合わせてください
+
+            switch (item.GetType())
+            {
+            case ItemType::Mushroom:
+                // スーパーマリオ化などの処理
+                if (!s_pMario->IsSuperMario())
+                {
+                    s_pMario->SetMarioState(Mario::SUPER_MARIO);
+                }
+                break;
+            case ItemType::Flower:
+                // ファイアマリオ化などの処理
+                s_pMario->SetMarioState(Mario::FIRE_MARIO);
+                break;
+            case ItemType::star:
+                // 無敵化などの処理
+                break;
+            default:
+                break;
+            }
+        }
+    }
 }
 
 //
@@ -522,6 +566,7 @@ void FinalizeInGameScene()
 
     if (s_mushroomHandle != -1)
     {
+        DeleteGraph(s_mushroomHandle);
         DeleteGraph(s_mushroomHandle);
         s_mushroomHandle = -1;
     }

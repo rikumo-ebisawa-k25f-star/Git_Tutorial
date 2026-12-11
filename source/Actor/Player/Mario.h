@@ -5,7 +5,12 @@
 class Mario
 {
 public:
-
+    enum MarioState
+    {
+        SMALL_MARIO,
+        SUPER_MARIO,
+        FIRE_MARIO
+    };
     Mario(float x, float y);
 
     void Update();
@@ -31,7 +36,9 @@ public:
 
     bool IsSuperMario() const;
     void SetSuperMario(bool flag);
-
+    void SetMarioState(MarioState state);
+    void StartStar(int durationFrames = 600);
+   
     int GetHeight() const;
     
    
@@ -42,12 +49,7 @@ public:
     int animFrame = 0;
     int animTimer = 0;
 
-    enum MarioState
-    {
-        SMALL_MARIO,
-        SUPER_MARIO,
-        FIRE_MARIO
-    };
+   
 
     MarioState marioState;
 
