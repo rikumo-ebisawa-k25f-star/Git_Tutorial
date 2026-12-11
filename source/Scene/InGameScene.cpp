@@ -1,9 +1,14 @@
-﻿#include "DxLib.h"
+﻿
+#include "DxLib.h"
 #include "InGameScene.h"
 
 #include "../File/StageData.h"
 #include "../Actor/Player/Mario.h"
 #include "../Actor/Enemy/Kuribo.h"
+
+#include <fstream>
+#include <sstream>
+#include <string>
 
 static int s_cameraX = 0;
 static std::vector<Item> s_items;
@@ -135,6 +140,77 @@ static ItemType GetItemTypeFromBlock(int chipX, int chipY)
     return ItemType::Coin;
 }
 
+// 地下のコインCSVを読み込む
+static void LoadUndergroundCoins()
+{
+    std::ifstream file(
+        "assets/assets/Data/UndergroundCoin.csv"
+    );
+
+    if (!file.is_open())
+    {
+        return;
+    }
+
+    std::string line;
+    int row = 0;
+
+    while (std::getline(file, line))
+    {
+        std::stringstream ss(line);
+        std::string cell;
+        int column = 0;
+
+        while (std::getline(ss, cell, ','))
+        {
+            // UTF-8 BOM対策
+            if (row == 0 && column == 0 &&
+                cell.size() >= 3 &&
+                (unsigned char)cell[0] == 0xEF &&
+                (unsigned char)cell[1] == 0xBB &&
+                (unsigned char)cell[2] == 0xBF)
+            {
+                cell.erase(0, 3);
+            }
+
+            if (!cell.empty())
+            {
+                int value = std::stoi(cell);
+
+                // 80の場所にコインを配置
+                if (value == 80)
+                {
+                    float coinX =
+                        (float)(column * StageData::CHIP_SIZE);
+
+                    // コインを1マス上に配置
+                    float coinY =
+                        (float)(row * StageData::CHIP_SIZE)
+                        - StageData::CHIP_SIZE;
+
+                    Item coin(
+                        ItemType::Coin,
+                        coinX,
+                        coinY,
+                        s_coinHandles[0]
+                    );
+
+                    // 地下に配置したコインは固定する
+                    coin.SetFixedCoin(true);
+
+                    s_items.push_back(coin);
+                }
+            }
+
+            column++;
+        }
+
+        row++;
+    }
+
+    file.close();
+}
+
 #define SCREEN_WIDTH 512
 
 //-------------------------------------------------
@@ -220,10 +296,10 @@ void UpdateInGameScene()
     s_coinAnimTimer++;
 
     static int s_flowerAnimTimer = 0;
-    s_coinAnimTimer++;
+    s_flowerAnimTimer++;
 
-    int coinFrame = (s_flowerAnimTimer / 5) % 4;
-    int flowerFrame = (s_coinAnimTimer / 25) % 4;
+    int coinFrame = (s_coinAnimTimer / 10) % 4;
+    int flowerFrame = (s_flowerAnimTimer / 25) % 4;
 
     bool currentKeyK = (CheckHitKey(KEY_INPUT_K) != 0);
 
@@ -374,6 +450,9 @@ void UpdateInGameScene()
                         s_pMario->SetVX(0.0f);
                         s_pMario->SetVY(0.0f);
                         s_items.clear();
+
+                        // 地下のコインCSVを読み込む
+                        LoadUndergroundCoins();
                     }
                 }
             }
@@ -406,36 +485,70 @@ void UpdateInGameScene()
             }
         }
 
-        // 奈落に落ちた場合または死亡後に落下した場合はリスポーン
+        // 奈落に落ちた場合または死亡後に落下した場合
         if (s_pMario->GetY() > 600)
         {
-            float respawnX = 100.0f;
-            float respawnY = 100.0f;
-
-            int chipX = (int)(respawnX / StageData::CHIP_SIZE);
-            int leftX = (int)((respawnX - 12.0f) / StageData::CHIP_SIZE);
-            int rightX = (int)((respawnX + 12.0f) / StageData::CHIP_SIZE);
-
-            for (int y = (int)(respawnY / StageData::CHIP_SIZE); y < 100; y++)
+            // 奈落に落ちて、まだ死亡状態でなければ
+            if (!s_isMarioDead)
             {
-                if (s_stage.IsSolidBlock(leftX, y) ||
-                    s_stage.IsSolidBlock(chipX, y) ||
-                    s_stage.IsSolidBlock(rightX, y))
-                {
-                    respawnY = (float)(y * StageData::CHIP_SIZE);
-                    break;
-                }
+                s_isMarioDead = true;
+
+                // 死亡音を再生
+                PlaySE(SE_DEATH);
             }
 
-            s_pMario->SetPos(respawnX, respawnY);
-            s_pMario->SetVX(0.0f);
-            s_pMario->SetVY(0.0f);
-            s_pMario->SetGround(true);
+            // デス音が再生中ならリスポーンしない
+            if (s_seHandles[SE_DEATH] != -1 &&
+                CheckSoundMem(s_seHandles[SE_DEATH]) != 0)
+            {
+                // 音が終わるまで待つ
+            }
+            else
+            {
+                // デス音が終わったらリスポーン
+                float respawnX = 100.0f;
+                float respawnY = 100.0f;
 
-            s_kuribo.ResetEnemies();
-            s_isMarioDead = false;
-            s_marioInvincibleEndTime = 0;
-            s_cameraX = 0;
+                int chipX = (int)(respawnX / StageData::CHIP_SIZE);
+                int leftX = (int)((respawnX - 12.0f) / StageData::CHIP_SIZE);
+                int rightX = (int)((respawnX + 12.0f) / StageData::CHIP_SIZE);
+
+                for (int y = (int)(respawnY / StageData::CHIP_SIZE); y < 100; y++)
+                {
+                    if (s_stage.IsSolidBlock(leftX, y) ||
+                        s_stage.IsSolidBlock(chipX, y) ||
+                        s_stage.IsSolidBlock(rightX, y))
+                    {
+                        respawnY = (float)(y * StageData::CHIP_SIZE);
+                        break;
+                    }
+                }
+
+                // マリオの位置をリセット
+                s_pMario->SetPos(respawnX, respawnY);
+
+                // チビマリオに戻す
+                s_pMario->SetMarioState(Mario::SMALL_MARIO);
+
+                // 移動速度をリセット
+                s_pMario->SetVX(0.0f);
+                s_pMario->SetVY(0.0f);
+
+                // 接地状態にする
+                s_pMario->SetGround(true);
+
+                // 敵を初期位置に戻す
+                s_kuribo.ResetEnemies();
+
+                // 死亡状態を解除
+                s_isMarioDead = false;
+
+                // 無敵時間をリセット
+                s_marioInvincibleEndTime = 0;
+
+                // カメラを初期位置に戻す
+                s_cameraX = 0;
+            }
         }
 
         // カメラ追従

@@ -1,12 +1,15 @@
+
 #pragma once
 #include "../../File/StageData.h"
+
 class StageData;
-enum class ItemType 
+
+enum class ItemType
 {
     Mushroom,   // スーパーキノコ
     OneUp,      // 1UPキノコ
     Flower,     // ファイアフラワー
-    Coin,     // コイン
+    Coin,       // コイン
     star
 };
 
@@ -20,9 +23,18 @@ private:
     int graphHandle;    // 画像ハンドル
     int coinTimer = 0;
     int flowerTimer = 0;
+
+    // 地下に配置する固定コインかどうか
+    bool isFixedCoin = false;
+
 public:
     Item(ItemType itemType, float startX, float startY, int handle = -1);
+
     void SetGraphHandle(int handle) { graphHandle = handle; }
+
+    // 固定コインの設定
+    void SetFixedCoin(bool flag) { isFixedCoin = flag; }
+
     void Update(float delta_second, const StageData& stage); // マップ判定込みで更新
     void Draw(int cameraX) const;                            // カメラ位置に合わせて描画
     void OnCollideWithPlayer();                              // プレイヤーと当たった時の処理
